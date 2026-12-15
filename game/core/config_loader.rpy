@@ -18,14 +18,29 @@ init -9 python:
 
     PROJECT_DEV_MODE = False
 
-    def _load_game_json(rel_path):
+    def _load_game_text(rel_path):
         try:
-            if not renpy.loadable(rel_path):
-                return None
-            with renpy.file(rel_path) as f:
-                raw = f.read().decode("utf-8-sig")
-                data = _cfg_json.loads(raw)
-                return data if isinstance(data, dict) else None
+            disk_path = _cfg_os.path.join(config.gamedir, *rel_path.split("/"))
+            if _cfg_os.path.isfile(disk_path):
+                with open(disk_path, "r", encoding="utf-8-sig") as f:
+                    return f.read()
+        except Exception:
+            pass
+        try:
+            if renpy.loadable(rel_path):
+                with renpy.open_file(rel_path, encoding="utf-8-sig") as f:
+                    return f.read()
+        except Exception:
+            pass
+        return None
+
+    def _load_game_json(rel_path):
+        raw = _load_game_text(rel_path)
+        if not raw:
+            return None
+        try:
+            data = _cfg_json.loads(raw)
+            return data if isinstance(data, dict) else None
         except Exception:
             return None
 
@@ -101,15 +116,6 @@ init -9 python:
             if not isinstance(getattr(store, "PROJECT_THEME_PALETTES", None), dict):
                 store.PROJECT_THEME_PALETTES = {}
             store.PROJECT_THEME_PALETTES.update(_cp)
-
-    def _load_game_text(rel_path):
-        try:
-            if not renpy.loadable(rel_path):
-                return None
-            with renpy.file(rel_path) as f:
-                return f.read().decode("utf-8-sig")
-        except Exception:
-            return None
 
     def _parse_credits_md(md_text):
         """解析 game/config/credits.md 为 PROJECT_CREDITS_PAGES 结构。
