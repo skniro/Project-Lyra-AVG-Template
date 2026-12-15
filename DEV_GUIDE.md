@@ -1,15 +1,17 @@
-# 开发者配置指南（DEV_GUIDE）
+# 开发者配置与素材替换指南（DEV_GUIDE）
 
-本模板通过 **`game/config/` 下的本地 JSON 配置文件** 实现功能开关与主题定制，开发者无需改动 `game/core/`（模板逻辑层）或 `game/theme/`（主题表现层）源码即可完成绝大多数定制。
+本工程采用 **三层解耦架构**：
+- `game/core/`：**模板核心层**（同步模板时自动更新，请勿直接修改）
+- `game/theme/`：**主题视觉层**（独立皮肤模块，同步模板时不覆盖）
+- `game/config/` + `game/project/`：**本地配置与项目业务层**（开发者日常主要修改区域）
 
 ---
 
-## 1. 功能开关配置：`game/config/features.json`
-
-在 `game/config/features.json` 中可按需开启/关闭 **Extra 鉴赏模块** 与 **多语言（i18n）模块**：
+## 一、功能开关与开发模式：`game/config/features.json`
 
 ```json
 {
+  "dev_mode": true,
   "extras": {
     "cg_gallery": true,
     "music_room": true,
@@ -32,18 +34,14 @@
 }
 ```
 
-### 字段说明
-- `dev_mode`：**开发模式开关**。设为 `true` 时，游戏内「系统设置 → 开发配置」标签页可见，开发者可直接在游戏内可视化调整 Extra 子模块开关、i18n 开关与主题色板/装饰参数，并点击「保存到本地配置文件」直接写回 `game/config/*.json`。
-- **发布版自动写死与屏蔽**：执行 `.\tools\prepare_release.ps1 -Clean -Distribute` 打包时，构建脚本会自动将 `game/config/*.json` 烘焙为只读脚本（强制 `dev_mode = False`），并通过 `build.classify("game/config/**", None)` 自动屏蔽原始 JSON 文件，确保发布版配置写死且玩家不可再修改。
-- `extras.*`：设为 `true` 时，对应入口会显示在「鉴赏总览 / 主页第 2 页」并计入总收集率；设为 `false` 时自动隐藏且不计入统计。
-- `i18n.enabled`：**默认 `false`（关闭）**。关闭时不弹出首次启动语言选择页，且隐藏设置页中的语言切换项。
+- **`dev_mode: true`**：开启开发模式，游戏内「系统设置 → 开发配置」标签页可见，可直接在界面内实时调整主题色板、装饰开关、Extra 子模块与 i18n 开关，并点击 **「保存到本地配置文件 (JSON)」** 写回 `game/config/*.json`。
+- **发布版自动写死与屏蔽**：运行 `.\tools\prepare_release.ps1 -Clean -Distribute` 打包时，会自动将 `game/config/*.json` 烘焙为只读脚本（强制 `dev_mode = False`），并通过 `build.classify("game/config/**", None)` 自动屏蔽原始 JSON 文件，确保发布版不可再被篡改。
 
 ---
 
-## 2. 主题配色与外观定制：`game/config/theme.json`
+## 二、主题颜色、主页背景与标题自定义
 
-开发者可直接修改 `game/config/theme.json` 自定义颜色、圆角、阴影、装饰元素，甚至追加全新色板：
-
+### 1. 配色与外观参数：`game/config/theme.json`
 ```json
 {
   "default_palette": "macaron",
@@ -61,49 +59,144 @@
     "show_stripes": true,
     "show_motifs": true,
     "show_particles": true,
-    "show_pixel_monsters": true
+    "main_menu_bg": ""
   },
   "custom_palettes": {}
 }
 ```
+- **切换预设色板**：将 `default_palette` 改为 `"macaron"` / `"mint"` / `"lavender"`。
+- **修改任意颜色**：在 `colors` 中覆盖任意 token（如 `primary`、`secondary`、`wall_left`、`wall_right`、`card_bg`、`card_border`、`ink`、`ink_muted`）。
+- **追加自定义色板**：在 `custom_palettes` 中按内置色板字段新增色板字典，并将 `default_palette` 指向该名称。
 
-### 常用定制方式
-1. **切换默认色板**：修改 `default_palette`（如 `"macaron"`、`"mint"`、`"lavender"`）。
-2. **微调单个或多个颜色**：在 `colors` 中填写任意色板 token（如 `primary`、`secondary`、`wall_left`、`wall_right`、`card_bg`、`card_border`、`ink`、`ink_muted`），保存后重启游戏即生效。
-3. **调整外观参数**：在 `options` 中修改 `card_radius`（卡片圆角）、`shadow_offset`（投影偏移）、`show_stripes`（斜纹底纹）、`show_motifs`（新月/星星/弹簧/双色球）、`show_pixel_monsters`（像素小怪兽）、`show_particles`（漂浮粒子）。
-4. **新增自定义色板**：在 `custom_palettes` 中按内置色板字段格式新增一个键（例如 `"sakura_night": { ... }`），并将 `default_palette` 设为该键名。
-5. **禁止玩家游戏内换肤**：将 `allow_runtime_switch` 设为 `false`。
+### 2. 自定义主页背景（两种方式）
+- **方式 A（使用纯 SVG 马卡龙舞台）**：保持 `theme.json` 中 `"main_menu_bg": ""`，直接修改 `colors.wall_left` / `colors.wall_right` 与 `options.show_motifs` 即可自由换色。
+- **方式 B（替换为自定义图片背景）**：将 `1920×1080` 图片（PNG/WebP/JPG/SVG）放入 `game/gui/` 或 `game/images/backgrounds/`，在 `game/config/theme.json` 中设置：
+  ```json
+  "options": {
+    "main_menu_bg": "gui/main_menu.png"
+  }
+  ```
+
+### 3. 自定义主页标题（文字标题 或 LOGO 图片）
+编辑 `game/project/00_project_config.rpy`：
+- **文字标题**：修改 `PROJECT_TITLE`（中文）、`PROJECT_TITLE_JA`（日文）、`PROJECT_TITLE_EN`（英文），并可在 `theme.json` 的 `options.title_font` 指定自定义字体（如 `"fonts/MyTitleFont.otf"`）。
+- **LOGO 图片标题**：将透明底 LOGO 图片放到 `game/gui/logo.png`，并设置：
+  ```renpy
+  define PROJECT_SHOW_LOGO_IMAGE = True
+  define PROJECT_LOGO_IMAGE = "gui/logo.png"
+  define PROJECT_SHOW_MAIN_MENU_TITLE_TEXT = False
+  ```
 
 ---
 
-## 3. 可选多语言（i18n）系统使用说明
+## 三、CG、音乐室、场景回想、流程图、成就与制作人员自定义
 
-本模板的多语言系统作为独立可选模块提供，**默认关闭**。若项目需要支持多语言（如中文 / 日文 / 英文），按以下步骤开启与维护：
+所有业务内容数据均集中在 **`game/project/00_project_config.rpy`**，无需修改界面脚本：
 
-### 第一步：开启模块
-编辑 `game/config/features.json`：
-```json
-"i18n": {
-  "enabled": true,
-  "show_language_select": true,
-  "default_language": "zh",
-  "languages": [
-    { "label": "简体中文", "renpy_code": null, "ui_code": "zh", "enabled": true },
-    { "label": "日本語", "renpy_code": "japanese", "ui_code": "ja", "enabled": true },
-    { "label": "English", "renpy_code": "english", "ui_code": "en", "enabled": true }
+### 1. CG 相册（`PROJECT_CG_ENTRIES`）
+- **格式**：`(cg_id, 标题, 图片路径或路径列表, 剧情show标签)`
+  ```renpy
+  define PROJECT_CG_ENTRIES = [
+      ("CG01", _("放学后的天台"), "images/cg/cg_01.png", "cg_01"),
+      # 多差分示例：
+      ("CG02", _("草莓下午茶"), ["images/cg/cg_02_a.png", "images/cg/cg_02_b.png"], "cg_02"),
   ]
-}
-```
-- `show_language_select: true`：首次启动游戏时自动弹出语言选择页；玩家之后也可在 **系统设置 -> 系统 -> 游戏语言** 中随时切换。
-- 只想开放部分语言时，将对应语言条目的 `"enabled"` 设为 `false` 即可。
+  ```
+- **解锁方式**：剧情中执行 `show cg_01` 会自动解锁，也可手动调用 `$ unlock_cg("CG01")`。
 
-### 第二步：在剧本与界面中遵循单一语言规范
-- 源文本统一使用 `_("中文文案")` 包裹，**不要把中/日/英混写在同一条按钮文本里**（中文环境下只显示中文，日文环境下只显示日文，英文环境下只显示英文）。
+### 2. 音乐室（`PROJECT_MUSIC_TRACKS`）
+- **格式**：`(曲目名, 音频文件路径, 作曲/署名)`
+  ```renpy
+  define PROJECT_MUSIC_TRACKS = [
+      (_("粉彩清晨"), "audio/bgm/bgm_01.ogg", _("作曲者名")),
+  ]
+  ```
+- 支持 `.ogg` / `.mp3` / `.wav` / `.opus`，推荐 `.ogg`。剧情中播放对应路径时会自动标记已收听。
 
-### 第三步：生成与维护翻译文件（`game/tl/<lang>/`）
-1. 在 Ren'Py 启动器中选择当前项目 → 点击 **生成翻译文件（Generate Translations）**，输入目标语言代码（如 `japanese` 或 `english`）。
-2. 在生成的 `game/tl/japanese/`、`game/tl/english/` 目录中填写对应译文：
-   - `strings.rpy` / `template_ui.rpy`：界面按钮、菜单标题与系统提示译文；
-   - `project_strings.rpy`：项目标题、角色名、CG/BGM/成就名称等业务文案译文；
-   - `script.rpy` / `chapters/*.rpy`：剧情对白译文。
-3. 运行 `.\tools\prepare_release.ps1 -Clean` 完成编译与静态检查。
+### 3. 场景回想（`PROJECT_MEMORIES`）
+- **格式**：字典列表，包含 `id`、`chapter`、`title`、`desc`、`label`（对应剧情中的 `label xxx:`），可选 `thumb` 缩略图路径：
+  ```renpy
+  define PROJECT_MEMORIES = [
+      {"id": "mem_01", "chapter": _("序幕"), "title": _("初次相遇"), "desc": _("天台初遇"), "label": "ch01_rooftop", "thumb": "images/backgrounds/rooftop.png"},
+  ]
+  ```
+- 剧情经过该 `label` 或调用 `$ unlock_memory("mem_01")` 后解锁，点击后以 Ren'Py `Replay` 安全重播。
+
+### 4. 剧情流程图（`PROJECT_FLOWCHART`）
+- 在 `nodes` 中配置每个章节节点的 `id`、`title`、`subtitle`、`label`（跳转目标）、坐标 `(x, y)`、`color`、`always_unlocked`（可选）：
+  ```renpy
+  define PROJECT_FLOWCHART = {
+      "title": _("剧情流程图"),
+      "subtitle": _("点击已解锁节点可快速跳转"),
+      "canvas_size": (1620, 740),
+      "nodes": [
+          {"id": "fc_pro", "title": _("序幕"), "subtitle": _("共通线"), "label": "start", "x": 80, "y": 290, "color": "#EA5C91", "always_unlocked": True},
+      ],
+      "edges": [],
+  }
+  ```
+- 剧情中调用 `$ unlock_flowchart_node("fc_pro")` 解锁节点。
+
+### 5. 成就系统（`PROJECT_ACHIEVEMENTS`）
+- **配置**：
+  ```renpy
+  define PROJECT_ACHIEVEMENTS = [
+      {"id": "ach_start", "steam": "ACH_START", "title": _("初遇"), "desc": _("开始新故事。"), "hidden": False},
+  ]
+  ```
+- **剧情内触发**：
+  - 立即解锁并弹出右上角通知：`$ grant_achievement("ach_start", show_toast=True)`
+  - 累计进度类成就（需在字典里加 `"stat_max": 10`）：`$ progress_achievement("ach_id", current_val)`
+
+### 6. 制作人员（`PROJECT_CREDITS_PAGES`）与说明文案
+- 直接编辑 `PROJECT_CREDITS_PAGES`（二维列表，每组为 `(职务, 署名)`）：
+  ```renpy
+  define PROJECT_CREDITS_PAGES = [
+      [
+          (_("作品名称"), _("我的视觉小说")),
+          (_("企划・剧本"), _("作者名")),
+          (_("角色立绘"), _("画师名")),
+      ],
+  ]
+  ```
+- 操作说明正文在 `PROJECT_MANUAL_INTRO` 与 `PROJECT_MANUAL_BRANCH_INFO` 中修改。
+
+---
+
+## 四、素材文件存放目录一览（方便直接替换）
+
+| 素材类别 | 存放路径 | 推荐格式与尺寸 | 说明 |
+| :--- | :--- | :--- | :--- |
+| **主页背景图** | `game/gui/main_menu.png` | PNG / WebP，`1920×1080` | 在 `theme.json` 设置 `"main_menu_bg": "gui/main_menu.png"` 启用 |
+| **标题 LOGO** | `game/gui/logo.png` | 透明底 PNG，宽约 `600~900px` | 在 `00_project_config.rpy` 设置 `PROJECT_SHOW_LOGO_IMAGE = True` |
+| **窗口图标** | `game/gui/window_icon.png` | PNG，`256×256` | 游戏窗口与任务栏图标 |
+| **CG 插画** | `game/images/cg/` | PNG / WebP，`1920×1080` | 供 `PROJECT_CG_ENTRIES` 与剧情 `show` 调用 |
+| **场景背景图** | `game/images/backgrounds/` | PNG / WebP，`1920×1080` | 剧情 `scene bg xxx` 与回想缩略图 |
+| **角色立绘** | `game/images/characters/<角色tag>/` | 透明底 PNG | 命名规范：`<服装>_<姿势>_<表情>.png`，在 `characters.rpy` 注册 |
+| **背景音乐 BGM** | `game/audio/bgm/` | OGG / WAV / MP3 | 供 `PROJECT_MUSIC_TRACKS` 与剧情 `play music` 调用 |
+| **音效 SE** | `game/audio/se/` | OGG / WAV | 剧情 `play sound` 调用 |
+| **角色语音** | `game/audio/voice/` | OGG / WAV | 在 `game/project/voice_map.rpy` 映射自动语音 |
+| **自定义字体** | `game/fonts/` | OTF / TTF | 在 `theme.json` 的 `options.title_font` / `body_font` 指定路径 |
+
+---
+
+## 五、可选多语言（i18n）系统使用说明
+
+多语言系统为独立可选模块，**默认关闭（`enabled: false`）**。
+
+1. **开启模块**：编辑 `game/config/features.json`（或在开发模式下通过「系统设置 → 开发配置」勾选并保存）：
+   ```json
+   "i18n": {
+     "enabled": true,
+     "show_language_select": true,
+     "default_language": "zh",
+     "languages": [
+       { "label": "简体中文", "renpy_code": null, "ui_code": "zh", "enabled": true },
+       { "label": "日本語", "renpy_code": "japanese", "ui_code": "ja", "enabled": true },
+       { "label": "English", "renpy_code": "english", "ui_code": "en", "enabled": true }
+     ]
+   }
+   ```
+2. **文案规范**：所有界面与剧本源文案使用单一语言 `_("中文")` 编写，不要把多语言混写在同一条字符串中；切换语言后中文纯中文、日文纯日文、英文纯英文。
+3. **生成与维护译文**：在 Ren'Py 启动器执行「生成翻译文件（Generate Translations）」，分别在 `game/tl/japanese/`、`game/tl/english/` 下补充 `theme_ui.rpy`、`project_strings.rpy` 及剧情翻译文件。
+4. **发布校验**：运行 `.\tools\prepare_release.ps1 -Clean` 完成编译与静态检查。
