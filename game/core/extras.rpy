@@ -604,20 +604,22 @@ screen cg_view(variants, title=""):
 
     if show_hud:
         $ _hint_text = (
-            (_("%s  [%d / %d]  ·  点击切换差分 / 右键退出") % (title, _idx + 1, len(_vlist)))
+            (_("%s  [%d / %d]  ·  点击切换差分 / 按 Esc 关闭") % (title, _idx + 1, len(_vlist)))
             if len(_vlist) > 1
-            else _("点击任意处返回")
+            else _("点击任意处或按 Esc 关闭")
         )
         text _hint_text:
             xalign 0.5
             yalign 0.96
             size 20
-            color "#B9CBD3"
+            color "#F4F1E8"
             outlines [(2, "#000000", 0, 0)]
 
     if len(_vlist) > 1:
         key "K_LEFT" action SetScreenVariable("var_idx", (_idx - 1) % len(_vlist))
         key "K_RIGHT" action SetScreenVariable("var_idx", (_idx + 1) % len(_vlist))
+    key "K_ESCAPE" action Hide("cg_view")
+    key "game_menu" action Hide("cg_view")
     key "K_h" action ToggleScreenVariable("show_hud")
     key "game_menu" action Hide("cg_view")
 

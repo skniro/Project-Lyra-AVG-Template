@@ -166,6 +166,36 @@
   在关键选项处做出决定，收集属于你的回忆画面与旋律。
   ```
 
+### 7. 在剧情脚本（`.rpy`）中解锁 CG / 音乐 / 回想 / 流程图 / 成就速查
+
+在 `game/script.rpy` 或 `game/chapters/*.rpy` 中直接调用以下模板内置接口即可（解锁状态自动持久化保存，跨周目保留）：
+
+```renpy
+label ch01_example:
+    # 1. 解锁 CG（两种方式：show 同名标签自动解锁，或手动调用 unlock_cg）
+    show cg_01
+    $ unlock_cg("CG01")
+
+    # 2. 解锁音乐室曲目（play music 对应路径自动解锁，或手动按索引解锁）
+    play music "audio/bgm/bgm_01_pastel_morning.wav"
+    $ mark_music(0)  # 索引从 0 开始
+
+    # 3. 解锁场景回想（对应 PROJECT_MEMORIES 中的 id）
+    $ unlock_memory("mem_01")
+
+    # 4. 解锁剧情流程图节点（对应 PROJECT_FLOWCHART["nodes"] 中的 id）
+    $ unlock_flowchart_node("fc_pro")
+
+    # 5. 解锁成就（show_toast=True 会在右上角弹出成就解锁提示）
+    $ grant_achievement("ach_start", show_toast=True)
+
+    # 6. 累计进度类成就（需在 PROJECT_ACHIEVEMENTS 中配置 "stat_max": N）
+    $ progress_achievement("ach_collect_10", 3)
+
+    # 7. 更新左上角场景时间/地点 HUD
+    $ set_story_hud("8月29日 (土)", "sunny", _("放学后的天台"), theme="day")
+```
+
 ---
 
 ## 四、素材文件存放目录一览（方便直接替换）
