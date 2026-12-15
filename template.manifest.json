@@ -52,6 +52,7 @@
   "tools_owned": [
     "tools/sync_template.ps1",
     "tools/prepare_release.ps1",
+    "tools/bake_config.py",
     "template.manifest.json",
     "TEMPLATE_GUIDE.md",
     "DEV_GUIDE.md"

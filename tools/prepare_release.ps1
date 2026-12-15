@@ -92,24 +92,38 @@ if ($LASTEXITCODE -ne 0 -or $lintOut -match '(?m)^(Traceback|Full traceback|Exce
     throw "Ren'Py lint 发现异常或失败 (exit=$LASTEXITCODE)"
 }
 
-# 4. 可选多平台打包
+# 4. 可选多平台打包（自动将 game/config/*.json 烘焙写死为只读配置，打包完毕自动还原工作区）
 if ($Distribute) {
     if (-not (Test-Path $LauncherDir)) {
         throw "未找到 Ren'Py launcher 目录：$LauncherDir"
     }
-    $distArgs = @($LauncherDir, "distribute", "--no-update")
-    foreach ($pkg in $Packages) {
-        $distArgs += @("--package", $pkg)
-    }
-    if ($Destination) {
-        $distArgs += @("--destination", $Destination)
-    }
-    $distArgs += $ResolvedProject
-    Write-Host "正在打包发布版 ($($Packages -join ', '))..." -ForegroundColor Cyan
-    $distOut = & $RenpyPath @distArgs | Out-String
-    Write-Host $distOut
-    if ($LASTEXITCODE -ne 0) {
-        throw "Ren'Py distribute 失败 (exit=$LASTEXITCODE)"
+    $baker = Join-Path $PSScriptRoot "bake_config.py"
+    $didBake = $false
+    try {
+        if (Test-Path $baker) {
+            Write-Host "正在烘焙发布版只读配置 (dev_mode=False，屏蔽 game/config/*.json)..." -ForegroundColor Cyan
+            python $baker --project $ResolvedProject
+            if ($LASTEXITCODE -ne 0) { throw "bake_config.py 失败 (exit=$LASTEXITCODE)" }
+            $didBake = $true
+        }
+        $distArgs = @($LauncherDir, "distribute", "--no-update")
+        foreach ($pkg in $Packages) {
+            $distArgs += @("--package", $pkg)
+        }
+        if ($Destination) {
+            $distArgs += @("--destination", $Destination)
+        }
+        $distArgs += $ResolvedProject
+        Write-Host "正在打包发布版 ($($Packages -join ', '))..." -ForegroundColor Cyan
+        $distOut = & $RenpyPath @distArgs | Out-String
+        Write-Host $distOut
+        if ($LASTEXITCODE -ne 0) {
+            throw "Ren'Py distribute 失败 (exit=$LASTEXITCODE)"
+        }
+    } finally {
+        if ($didBake -and (Test-Path $baker)) {
+            python $baker --project $ResolvedProject --clean
+        }
     }
 }
 

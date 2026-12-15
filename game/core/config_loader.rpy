@@ -1,15 +1,22 @@
 # ==============================================================================
-# AVGTemplate Local JSON Config Loader (Template-Owned)
+# AVGTemplate Local JSON Config Loader & Dev-Mode Editor (Template-Owned)
 # ==============================================================================
-# 自动读取工程内数据化配置文件：
-#   - game/config/features.json : Extra 子功能开关 + 可选 i18n 多语言模块配置
-#   - game/config/theme.json    : 主题默认色板、自定义颜色、圆角/装饰参数与追加色板
-# 开发者可直接编辑 JSON 文件定制功能与视觉，无需修改任何模板或主题 .rpy 源码。
+# 运行机制：
+#   1. 本地开发期：读取 game/config/features.json 与 game/config/theme.json。
+#      当 features.json 中 "dev_mode": true 时，允许在「系统设置 -> 开发配置」中
+#      可视化调整 Extra 开关、i18n 开关与主题外观，并一键写回本地 JSON 文件。
+#   2. 发布编译期：tools/prepare_release.ps1 自动运行 tools/bake_config.py 将两份
+#      JSON 烘焙为只读的 game/core/_baked_release_config.rpy（强制 dev_mode=False），
+#      同时通过 build.classify("game/config/**", None) 自动屏蔽原始 JSON 文件，
+#      确保发布版本配置写死、不可被玩家或外部文件篡改。
 # ==============================================================================
 
 init -9 python:
 
     import json as _cfg_json
+    import os as _cfg_os
+
+    PROJECT_DEV_MODE = False
 
     def _load_game_json(rel_path):
         try:
@@ -22,63 +29,160 @@ init -9 python:
         except Exception:
             return None
 
+    def is_baked_release():
+        return bool(getattr(store, "BAKED_RELEASE_CONFIG", False))
+
+    def is_dev_config_mode():
+        """仅在非发布烘焙版且 features.json 开启 dev_mode 时返回 True。"""
+        return (not is_baked_release()) and bool(getattr(store, "PROJECT_DEV_MODE", False))
+
     def is_i18n_enabled():
         """检查多语言 (i18n) 模块是否开启（默认关闭）。"""
         return bool(getattr(store, "PROJECT_I18N_ENABLED", False))
 
-    # 1. 读取 game/config/features.json
-    _feat_cfg = _load_game_json("config/features.json")
-    if isinstance(_feat_cfg, dict):
-        _ext = _feat_cfg.get("extras")
+    def _apply_features_dict(cfg):
+        if not isinstance(cfg, dict):
+            return
+        if not is_baked_release():
+            store.PROJECT_DEV_MODE = bool(cfg.get("dev_mode", False))
+        else:
+            store.PROJECT_DEV_MODE = False
+
+        _ext = cfg.get("extras")
         if isinstance(_ext, dict):
             if not isinstance(getattr(store, "PROJECT_EXTRAS_FEATURES", None), dict):
-                PROJECT_EXTRAS_FEATURES = {}
-            PROJECT_EXTRAS_FEATURES.update(_ext)
+                store.PROJECT_EXTRAS_FEATURES = {}
+            store.PROJECT_EXTRAS_FEATURES.update(_ext)
 
-        _i18n = _feat_cfg.get("i18n")
+        _i18n = cfg.get("i18n")
         if isinstance(_i18n, dict):
-            PROJECT_I18N_ENABLED = bool(_i18n.get("enabled", False))
-            PROJECT_ENABLE_LANGUAGE_SELECT = bool(
-                PROJECT_I18N_ENABLED and _i18n.get("show_language_select", False)
+            store.PROJECT_I18N_ENABLED = bool(_i18n.get("enabled", False))
+            store.PROJECT_ENABLE_LANGUAGE_SELECT = bool(
+                store.PROJECT_I18N_ENABLED and _i18n.get("show_language_select", False)
             )
             _langs = _i18n.get("languages")
             if isinstance(_langs, list) and _langs:
-                _parsed_langs = []
+                _parsed = []
                 for _item in _langs:
                     if isinstance(_item, dict):
-                        _parsed_langs.append((
+                        _parsed.append((
                             _item.get("label", ""),
                             _item.get("renpy_code", None),
                             _item.get("ui_code", "zh"),
                             bool(_item.get("enabled", True)),
                         ))
-                if _parsed_langs:
-                    PROJECT_LANGUAGES = _parsed_langs
+                if _parsed:
+                    store.PROJECT_LANGUAGES = _parsed
 
-    # 2. 读取 game/config/theme.json
-    _theme_cfg = _load_game_json("config/theme.json")
-    if isinstance(_theme_cfg, dict):
-        if _theme_cfg.get("default_palette"):
-            PROJECT_THEME_DEFAULT_PALETTE = _theme_cfg["default_palette"]
-        if "allow_runtime_switch" in _theme_cfg:
-            PROJECT_THEME_ALLOW_RUNTIME_SWITCH = bool(_theme_cfg["allow_runtime_switch"])
+    def _apply_theme_dict(cfg):
+        if not isinstance(cfg, dict):
+            return
+        if cfg.get("default_palette"):
+            store.PROJECT_THEME_DEFAULT_PALETTE = cfg["default_palette"]
+        if "allow_runtime_switch" in cfg:
+            store.PROJECT_THEME_ALLOW_RUNTIME_SWITCH = bool(cfg["allow_runtime_switch"])
 
         _ov = {}
-        if isinstance(_theme_cfg.get("colors"), dict) and _theme_cfg["colors"]:
-            _ov["colors"] = dict(_theme_cfg["colors"])
-        if isinstance(_theme_cfg.get("options"), dict) and _theme_cfg["options"]:
-            _ov["options"] = dict(_theme_cfg["options"])
+        if isinstance(cfg.get("colors"), dict) and cfg["colors"]:
+            _ov["colors"] = dict(cfg["colors"])
+        if isinstance(cfg.get("options"), dict) and cfg["options"]:
+            _ov["options"] = dict(cfg["options"])
         if _ov:
             if not isinstance(getattr(store, "PROJECT_THEME_OVERRIDES", None), dict):
-                PROJECT_THEME_OVERRIDES = {}
+                store.PROJECT_THEME_OVERRIDES = {}
             for _k, _v in _ov.items():
-                if isinstance(PROJECT_THEME_OVERRIDES.get(_k), dict):
-                    PROJECT_THEME_OVERRIDES[_k].update(_v)
+                if isinstance(store.PROJECT_THEME_OVERRIDES.get(_k), dict):
+                    store.PROJECT_THEME_OVERRIDES[_k].update(_v)
                 else:
-                    PROJECT_THEME_OVERRIDES[_k] = _v
+                    store.PROJECT_THEME_OVERRIDES[_k] = _v
 
-        _cp = _theme_cfg.get("custom_palettes")
+        _cp = cfg.get("custom_palettes")
         if isinstance(_cp, dict) and _cp:
             if not isinstance(getattr(store, "PROJECT_THEME_PALETTES", None), dict):
-                PROJECT_THEME_PALETTES = {}
-            PROJECT_THEME_PALETTES.update(_cp)
+                store.PROJECT_THEME_PALETTES = {}
+            store.PROJECT_THEME_PALETTES.update(_cp)
+
+    # 启动装配：发布烘焙配置优先（写死不可改）；开发期读取本地 JSON
+    if is_baked_release():
+        _apply_features_dict(getattr(store, "BAKED_FEATURES_CONFIG", None))
+        _apply_theme_dict(getattr(store, "BAKED_THEME_CONFIG", None))
+    else:
+        _apply_features_dict(_load_game_json("config/features.json"))
+        _apply_theme_dict(_load_game_json("config/theme.json"))
+
+    # 开发期设置内可视化编辑辅助函数（发布版中 is_dev_config_mode() 恒为 False）
+    def dev_toggle_extra(key):
+        if not is_dev_config_mode():
+            return
+        if not isinstance(getattr(store, "PROJECT_EXTRAS_FEATURES", None), dict):
+            store.PROJECT_EXTRAS_FEATURES = {}
+        store.PROJECT_EXTRAS_FEATURES[key] = not bool(store.PROJECT_EXTRAS_FEATURES.get(key, True))
+        renpy.restart_interaction()
+
+    def dev_toggle_i18n():
+        if not is_dev_config_mode():
+            return
+        store.PROJECT_I18N_ENABLED = not bool(getattr(store, "PROJECT_I18N_ENABLED", False))
+        if not store.PROJECT_I18N_ENABLED:
+            store.PROJECT_ENABLE_LANGUAGE_SELECT = False
+        renpy.restart_interaction()
+
+    def dev_toggle_i18n_select():
+        if not is_dev_config_mode():
+            return
+        store.PROJECT_ENABLE_LANGUAGE_SELECT = not bool(getattr(store, "PROJECT_ENABLE_LANGUAGE_SELECT", False))
+        renpy.restart_interaction()
+
+    def dev_save_local_configs():
+        """将当前在设置内调整的功能开关与主题参数写回 game/config/*.json。"""
+        if not is_dev_config_mode():
+            return
+        try:
+            cfg_dir = _cfg_os.path.join(config.gamedir, "config")
+            if not _cfg_os.path.isdir(cfg_dir):
+                _cfg_os.makedirs(cfg_dir)
+
+            # 1. 保存 features.json
+            langs_out = []
+            for _lbl, _rcode, _ucode, _en in getattr(store, "PROJECT_LANGUAGES", []):
+                langs_out.append({
+                    "label": _lbl,
+                    "renpy_code": _rcode,
+                    "ui_code": _ucode,
+                    "enabled": bool(_en),
+                })
+            feat_data = {
+                "dev_mode": True,
+                "extras": dict(getattr(store, "PROJECT_EXTRAS_FEATURES", {})),
+                "i18n": {
+                    "enabled": bool(getattr(store, "PROJECT_I18N_ENABLED", False)),
+                    "show_language_select": bool(getattr(store, "PROJECT_ENABLE_LANGUAGE_SELECT", False)),
+                    "default_language": "zh",
+                    "languages": langs_out,
+                },
+            }
+            with open(_cfg_os.path.join(cfg_dir, "features.json"), "w", encoding="utf-8") as f:
+                _cfg_json.dump(feat_data, f, ensure_ascii=False, indent=2)
+
+            # 2. 保存 theme.json
+            old_theme = _load_game_json("config/theme.json") or {}
+            opts_merged = dict(getattr(store, "THEME_OPTIONS", {}))
+            p_opts = getattr(persistent, "theme_options", None)
+            if isinstance(p_opts, dict):
+                opts_merged.update(p_opts)
+            # 仅保存可 JSON 序列化的基础参数
+            safe_opts = {k: v for k, v in opts_merged.items() if isinstance(v, (bool, int, float, str))}
+
+            theme_data = {
+                "default_palette": get_active_palette_id() if hasattr(store, "get_active_palette_id") else old_theme.get("default_palette", "macaron"),
+                "allow_runtime_switch": bool(getattr(store, "PROJECT_THEME_ALLOW_RUNTIME_SWITCH", True)),
+                "colors": dict(old_theme.get("colors", {})),
+                "options": safe_opts,
+                "custom_palettes": dict(old_theme.get("custom_palettes", {})),
+            }
+            with open(_cfg_os.path.join(cfg_dir, "theme.json"), "w", encoding="utf-8") as f:
+                _cfg_json.dump(theme_data, f, ensure_ascii=False, indent=2)
+
+            renpy.notify(_("已保存到本地配置文件"))
+        except Exception as e:
+            renpy.notify(_("保存配置失败：") + str(e))

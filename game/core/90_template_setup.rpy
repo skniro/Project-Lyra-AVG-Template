@@ -66,7 +66,8 @@ init 1 python hide:
     if THEME_PALETTE_ORDER:
         theme_apply_gui_tokens()
 
-    # 6. 发布打包：额外的排除规则与资源归档
+    # 6. 发布打包：自动屏蔽开发期本地 JSON 配置文件，并应用额外排除规则与资源归档
+    build.classify("game/config/**", None)
     for _pattern in PROJECT_EXTRA_BUILD_EXCLUDES:
         build.classify(_pattern, None)
 

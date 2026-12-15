@@ -33,6 +33,8 @@
 ```
 
 ### 字段说明
+- `dev_mode`：**开发模式开关**。设为 `true` 时，游戏内「系统设置 → 开发配置」标签页可见，开发者可直接在游戏内可视化调整 Extra 子模块开关、i18n 开关与主题色板/装饰参数，并点击「保存到本地配置文件」直接写回 `game/config/*.json`。
+- **发布版自动写死与屏蔽**：执行 `.\tools\prepare_release.ps1 -Clean -Distribute` 打包时，构建脚本会自动将 `game/config/*.json` 烘焙为只读脚本（强制 `dev_mode = False`），并通过 `build.classify("game/config/**", None)` 自动屏蔽原始 JSON 文件，确保发布版配置写死且玩家不可再修改。
 - `extras.*`：设为 `true` 时，对应入口会显示在「鉴赏总览 / 主页第 2 页」并计入总收集率；设为 `false` 时自动隐藏且不计入统计。
 - `i18n.enabled`：**默认 `false`（关闭）**。关闭时不弹出首次启动语言选择页，且隐藏设置页中的语言切换项。
 
