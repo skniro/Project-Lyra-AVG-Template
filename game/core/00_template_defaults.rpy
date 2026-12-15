@@ -64,6 +64,17 @@ init -10 python:
     }
     PROJECT_MAPS = {}
 
+    # Extra 鉴赏各子功能开关（项目可在 00_project_config.rpy 中按需开启/关闭）
+    PROJECT_EXTRAS_FEATURES = {
+        "cg_gallery": True,
+        "music_room": True,
+        "memories": True,
+        "flowchart": True,
+        "achievements": True,
+        "ending_stamps": False,
+        "world_map": False,
+    }
+
     # 扩展导航与内容页面
     PROJECT_MAIN_MENU_EXTRA_ITEMS = []
     PROJECT_EXTRA_CARDS = []
@@ -75,6 +86,14 @@ init -10 python:
         "main_left_tag": None,
         "main_right_tag": None,
     }
+
+    # 模块化主题引擎默认配置（具体主题包可在 game/theme/ 中注册色板与参数，
+    # 业务项目可在 game/project/00_project_config.rpy 中通过 PROJECT_THEME_OVERRIDES 微调）
+    PROJECT_THEME_NAME = "default"
+    PROJECT_THEME_PALETTES = {}
+    PROJECT_THEME_DEFAULT_PALETTE = None
+    PROJECT_THEME_OVERRIDES = {}
+    PROJECT_THEME_ALLOW_RUNTIME_SWITCH = True
 
     PROJECT_BUILD_ARCHIVE = False
     PROJECT_BUILD_ARCHIVE_NAME = "archive"

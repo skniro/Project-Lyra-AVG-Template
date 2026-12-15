@@ -59,7 +59,14 @@ init 1 python hide:
     except Exception:
         pass
 
-    # 5. 发布打包：额外的排除规则与资源归档
+    # 5. 模块化主题色板注册与初始 GUI 令牌同步
+    if isinstance(PROJECT_THEME_PALETTES, dict):
+        for _pid, _pspec in PROJECT_THEME_PALETTES.items():
+            register_theme_palette(_pid, _pspec)
+    if THEME_PALETTE_ORDER:
+        theme_apply_gui_tokens()
+
+    # 6. 发布打包：额外的排除规则与资源归档
     for _pattern in PROJECT_EXTRA_BUILD_EXCLUDES:
         build.classify(_pattern, None)
 

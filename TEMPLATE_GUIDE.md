@@ -14,6 +14,13 @@
 - `game/fonts/`、`game/libs/`、`game/gui/` 基础控件图、`game/tl/None/`、`game/tl/japanese/{common,manual,screens,template_ui}.rpy`。
 - `tools/{sync_template.ps1,prepare_release.ps1}`、`template.manifest.json`、`TEMPLATE_GUIDE.md`。
 
+### 主题表现层（`game/theme/` — 高度模块化、可独立替换与用户自定义，同步模板时绝不覆盖）
+- 通过模板内置的 `game/core/theme_engine.rpy` 与逻辑层解耦：
+  - `game/theme/00_theme_config.rpy`：色板定义（支持多套运行时切换色板，如马卡龙/薄荷/薰衣草）与可定制外观参数（圆角、阴影、装饰开关等）；
+  - `game/theme/01_theme_svg_kit.rpy`：纯 SVG 矢量控件与背景渲染库（通过 `theme_svg_cached` 自动随色板与参数实时刷新）；
+  - `game/theme/02_theme_screens.rpy`：基于 `init offset = 10` 的界面视觉表现层（只管绘制与排版，逻辑数据全部调用 `game/core/`）；
+- 业务项目无需修改主题源码，只需在 `game/project/00_project_config.rpy` 中配置 `PROJECT_THEME_DEFAULT_PALETTE` 或 `PROJECT_THEME_OVERRIDES = {"colors": {...}, "options": {...}}` 即可覆写任意颜色或参数。
+
 ### 项目定制层（`project_owned` / `seed_only` — 各项目独立拥有，同步模板时绝不覆盖）
 - `game/project/00_project_config.rpy`：作品标题（中/英/日）、语言列表、主菜单 LOGO/标题显示、说明书文案、制作人员分页、CG 清单、BGM 清单、角色配音列表、以及可选的 `gui.*` 颜色/背景覆盖。
 - `game/project/01_options_project.rpy`：项目专属 `config.name`、`build.name`、`config.version`、`config.save_directory`、主菜单音乐、`PROJECT_BUILD_ARCHIVE`（发布 `.rpa` 打包开关）及额外排除规则。

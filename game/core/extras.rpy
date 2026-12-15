@@ -85,7 +85,7 @@ init python:
         setattr(persistent, "music_%02d" % (index + 1), True)
 
     def play_music_index(index):
-        """点击或切歌：立即播放并标记为已收听。"""
+        """点击或切歌：立即播放并标记为已收听（对未导入音频文件的占位条目做安全降级）。"""
         global _music_current_index, _music_paused
         if not music_tracks:
             return
@@ -93,10 +93,15 @@ init python:
         title, path, artist = _track_fields(music_tracks[index])
         loop_single = (_music_play_mode == "single")
         renpy.music.set_pause(False, channel="music")
-        renpy.music.play(path, channel="music", loop=loop_single)
+        if path and renpy.loadable(path):
+            renpy.music.play(path, channel="music", loop=loop_single)
+        else:
+            renpy.music.stop(channel="music")
+            renpy.notify(_("该曲目尚未接入音频文件：") + str(title))
         _music_current_index = index
         _music_paused = False
         mark_music(index)
+        renpy.restart_interaction()
 
     def toggle_music_pause():
         global _music_paused
@@ -107,12 +112,14 @@ init python:
             return
         _music_paused = not _music_paused
         renpy.music.set_pause(_music_paused, channel="music")
+        renpy.restart_interaction()
 
     def stop_music_room():
         global _music_paused
         _music_paused = False
         renpy.music.set_pause(False, channel="music")
         renpy.music.stop(channel="music")
+        renpy.restart_interaction()
 
     def play_next_music(step=1):
         if not music_tracks:
@@ -180,16 +187,23 @@ init python:
         pct = int(round(100.0 * unlocked / max(1, total))) if total > 0 else 0
         return {"unlocked": unlocked, "total": total, "pct": pct}
 
+    def is_extra_enabled(feature_key, default=True):
+        """检查某项 Extra 子功能是否在 PROJECT_EXTRAS_FEATURES 中启用。"""
+        cfg = getattr(store, "PROJECT_EXTRAS_FEATURES", None)
+        if isinstance(cfg, dict) and feature_key in cfg:
+            return bool(cfg[feature_key])
+        return bool(default)
+
     def get_game_completion_stats():
-        """汇总 CG、BGM、回想、流程图、成就与结局印章总体收集统计。"""
-        cg_unlocked = sum(1 for e in cg_entries if is_cg_unlocked(_cg_fields(e)[0]))
-        cg_total = len(cg_entries)
-        music_heard = sum(1 for i in range(len(music_tracks)) if getattr(persistent, "music_%02d" % (i + 1), False))
-        music_total = len(music_tracks)
-        mem = get_memory_stats()
-        fc = get_flowchart_stats()
-        ach = get_achievement_stats()
-        stamps = get_ending_stamp_stats()
+        """汇总已启用的 CG、BGM、回想、流程图、成就与结局印章总体收集统计。"""
+        cg_unlocked = sum(1 for e in cg_entries if is_cg_unlocked(_cg_fields(e)[0])) if is_extra_enabled("cg_gallery") else 0
+        cg_total = len(cg_entries) if is_extra_enabled("cg_gallery") else 0
+        music_heard = sum(1 for i in range(len(music_tracks)) if getattr(persistent, "music_%02d" % (i + 1), False)) if is_extra_enabled("music_room") else 0
+        music_total = len(music_tracks) if is_extra_enabled("music_room") else 0
+        mem = get_memory_stats() if is_extra_enabled("memories") else {"unlocked": 0, "total": 0}
+        fc = get_flowchart_stats() if is_extra_enabled("flowchart") else {"unlocked": 0, "total": 0}
+        ach = get_achievement_stats() if is_extra_enabled("achievements") else {"unlocked": 0, "total": 0}
+        stamps = get_ending_stamp_stats() if is_extra_enabled("ending_stamps", False) else {"unlocked": 0, "total": 0}
 
         total_items = cg_total + music_total + mem["total"] + fc["total"] + ach["total"] + stamps["total"]
         done_items = cg_unlocked + music_heard + mem["unlocked"] + fc["unlocked"] + ach["unlocked"] + stamps["unlocked"]
@@ -245,65 +259,83 @@ screen extras():
         yalign 0.52
         spacing 30
 
-        hbox:
-            xalign 0.5
-            spacing 56
+        if is_extra_enabled("cg_gallery") or is_extra_enabled("music_room"):
+            hbox:
+                xalign 0.5
+                spacing 56
 
-            button:
-                style "extras_card_button"
-                action ShowMenu("cg_gallery")
-                vbox:
-                    xalign 0.5
-                    yalign 0.5
-                    spacing 10
-                    text _("GALLERY") style "extras_card_title"
-                    text (__("CG 鉴赏  %d / %d") % (_stats["cg_unlocked"], _stats["cg_total"])) style "extras_card_sub"
-                    text _("点击进入") style "extras_hint_text"
+                if is_extra_enabled("cg_gallery"):
+                    button:
+                        style "extras_card_button"
+                        action ShowMenu("cg_gallery")
+                        vbox:
+                            xalign 0.5
+                            yalign 0.5
+                            spacing 10
+                            text _("GALLERY") style "extras_card_title"
+                            text (__("CG 鉴赏  %d / %d") % (_stats["cg_unlocked"], _stats["cg_total"])) style "extras_card_sub"
+                            text _("点击进入") style "extras_hint_text"
 
-            button:
-                style "extras_card_button"
-                action ShowMenu("music_room")
-                vbox:
-                    xalign 0.5
-                    yalign 0.5
-                    spacing 10
-                    text _("MUSIC") style "extras_card_title"
-                    text (__("音乐鉴赏  %d 首") % _stats["music_total"]) style "extras_card_sub"
-                    text _("点击进入") style "extras_hint_text"
+                if is_extra_enabled("music_room"):
+                    button:
+                        style "extras_card_button"
+                        action ShowMenu("music_room")
+                        vbox:
+                            xalign 0.5
+                            yalign 0.5
+                            spacing 10
+                            text _("MUSIC") style "extras_card_title"
+                            text (__("音乐鉴赏  %d 首") % _stats["music_total"]) style "extras_card_sub"
+                            text _("点击进入") style "extras_hint_text"
 
-        hbox:
-            xalign 0.5
-            spacing 32
+        if is_extra_enabled("memories") or is_extra_enabled("flowchart") or is_extra_enabled("achievements") or is_extra_enabled("ending_stamps", False):
+            hbox:
+                xalign 0.5
+                spacing 32
 
-            button:
-                style "extras_subcard_button"
-                action ShowMenu("memories")
-                vbox:
-                    xalign 0.5
-                    yalign 0.5
-                    spacing 6
-                    text _("MEMORIES") style "extras_subcard_title" xalign 0.5
-                    text (__("场景回想  %d / %d") % (_stats["mem_unlocked"], _stats["mem_total"])) style "extras_card_sub"
+                if is_extra_enabled("memories"):
+                    button:
+                        style "extras_subcard_button"
+                        action ShowMenu("memories")
+                        vbox:
+                            xalign 0.5
+                            yalign 0.5
+                            spacing 6
+                            text _("MEMORIES") style "extras_subcard_title" xalign 0.5
+                            text (__("场景回想  %d / %d") % (_stats["mem_unlocked"], _stats["mem_total"])) style "extras_card_sub"
 
-            button:
-                style "extras_subcard_button"
-                action ShowMenu("flowchart")
-                vbox:
-                    xalign 0.5
-                    yalign 0.5
-                    spacing 6
-                    text _("CHART") style "extras_subcard_title" xalign 0.5
-                    text (__("剧情流程  %d / %d") % (_stats["chart_unlocked"], _stats["chart_total"])) style "extras_card_sub"
+                if is_extra_enabled("flowchart"):
+                    button:
+                        style "extras_subcard_button"
+                        action ShowMenu("flowchart")
+                        vbox:
+                            xalign 0.5
+                            yalign 0.5
+                            spacing 6
+                            text _("CHART") style "extras_subcard_title" xalign 0.5
+                            text (__("剧情流程  %d / %d") % (_stats["chart_unlocked"], _stats["chart_total"])) style "extras_card_sub"
 
-            button:
-                style "extras_subcard_button"
-                action ShowMenu("achievements")
-                vbox:
-                    xalign 0.5
-                    yalign 0.5
-                    spacing 6
-                    text _("ACHIEVEMENT") style "extras_subcard_title" xalign 0.5
-                    text (__("成就记录  %d / %d") % (_stats["ach_unlocked"], _stats["ach_total"])) style "extras_card_sub"
+                if is_extra_enabled("achievements"):
+                    button:
+                        style "extras_subcard_button"
+                        action ShowMenu("achievements")
+                        vbox:
+                            xalign 0.5
+                            yalign 0.5
+                            spacing 6
+                            text _("ACHIEVEMENT") style "extras_subcard_title" xalign 0.5
+                            text (__("成就记录  %d / %d") % (_stats["ach_unlocked"], _stats["ach_total"])) style "extras_card_sub"
+
+                if is_extra_enabled("ending_stamps", False):
+                    button:
+                        style "extras_subcard_button"
+                        action ShowMenu("ending_stamps")
+                        vbox:
+                            xalign 0.5
+                            yalign 0.5
+                            spacing 6
+                            text _("STAMPS") style "extras_subcard_title" xalign 0.5
+                            text (__("结局印章  %d / %d") % (_stats["stamps_unlocked"], _stats["stamps_total"])) style "extras_card_sub"
 
         if _has_extra_cards:
             hbox:
@@ -737,3 +769,60 @@ style extras_music_artist:
     size 17
     color "#9FB6C0"
     yalign 0.5
+
+
+screen ending_stamps():
+    tag menu
+
+    $ _st = get_ending_stamp_stats()
+
+    add "gui/extras_bg.png"
+
+    vbox:
+        xpos 80
+        ypos 46
+        spacing 6
+        text _("结局纪念印章") font "fonts/NotoSerifCJKsc-Regular.otf" size 44 color "#F4F1E8"
+        text _("已收集 [(_st['unlocked'])] / [(_st['total'])]（[(_st['pct'])]%）") font gui.text_font size 20 color "#B9CBD3"
+
+    textbutton _("返回"):
+        xpos 1720
+        ypos 54
+        style "extras_back_button"
+        action Return()
+
+    viewport:
+        xpos 80
+        ypos 150
+        xsize 1760
+        ysize 850
+        scrollbars "vertical"
+        mousewheel True
+        draggable True
+
+        vpgrid:
+            cols 4
+            spacing 24
+
+            for s in PROJECT_ENDING_STAMPS:
+                $ _ok = is_ending_stamp_unlocked(s)
+                frame:
+                    xsize 410
+                    ysize 160
+                    padding (22, 18)
+                    background Frame("gui/extras_panel.png", 28, 28)
+
+                    vbox:
+                        spacing 8
+                        text (s.get("title", "???") if _ok else "???"):
+                            font "fonts/NotoSerifCJKsc-Regular.otf"
+                            size 26
+                            color ("#F4F1E8" if _ok else "#7F98A3")
+                        text (s.get("subtitle", "") if _ok else _("达成对应结局后解锁")):
+                            font gui.text_font
+                            size 18
+                            color "#B9CBD3"
+                        text (s.get("route_label", "")):
+                            font gui.text_font
+                            size 16
+                            color "#7FC8C0"
