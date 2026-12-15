@@ -102,13 +102,102 @@ init -9 python:
                 store.PROJECT_THEME_PALETTES = {}
             store.PROJECT_THEME_PALETTES.update(_cp)
 
-    # 启动装配：发布烘焙配置优先（写死不可改）；开发期读取本地 JSON
+    def _load_game_text(rel_path):
+        try:
+            if not renpy.loadable(rel_path):
+                return None
+            with renpy.file(rel_path) as f:
+                return f.read().decode("utf-8-sig")
+        except Exception:
+            return None
+
+    def _parse_credits_md(md_text):
+        """解析 game/config/credits.md 为 PROJECT_CREDITS_PAGES 结构。
+        支持：## 分组标题、- 职务：署名 / - 职务: 署名 / | 职务 | 署名 |。"""
+        if not md_text:
+            return None
+        pages = []
+        current = []
+        for raw in md_text.splitlines():
+            line = raw.strip()
+            if not line or line.startswith("# "):
+                continue
+            if line.startswith("## "):
+                if current:
+                    pages.append(current)
+                    current = []
+                continue
+            if line.startswith(("- ", "* ")):
+                body = line[2:].strip()
+                if "：" in body:
+                    k, v = body.split("：", 1)
+                    current.append((k.strip(), v.strip()))
+                elif ":" in body:
+                    k, v = body.split(":", 1)
+                    current.append((k.strip(), v.strip()))
+                else:
+                    current.append(("", body))
+            elif line.startswith("|") and line.endswith("|"):
+                parts = [p.strip() for p in line.strip("|").split("|")]
+                if len(parts) >= 2 and not all(set(p) <= set("-: ") for p in parts):
+                    current.append((parts[0], parts[1]))
+        if current:
+            pages.append(current)
+        return pages if pages else None
+
+    def _parse_manual_md(md_text):
+        """解析 game/config/manual.md 为 {intro, branch_info}。"""
+        if not md_text:
+            return None
+        sections = {}
+        cur_key = "intro"
+        buf = []
+        for raw in md_text.splitlines():
+            line = raw.rstrip()
+            s = line.strip()
+            if s.startswith("# "):
+                continue
+            if s.startswith("## "):
+                if buf:
+                    sections[cur_key] = "\n".join(buf).strip()
+                    buf = []
+                heading = s[3:].strip().lower()
+                if any(w in heading for w in ("分支", "branch", "route")):
+                    cur_key = "branch"
+                else:
+                    cur_key = "intro"
+                continue
+            buf.append(line)
+        if buf:
+            sections[cur_key] = "\n".join(buf).strip()
+        return sections if sections else None
+
+    def _apply_markdown_docs(credits_md, manual_md):
+        _cpages = _parse_credits_md(credits_md)
+        if _cpages:
+            store.PROJECT_CREDITS_PAGES = _cpages
+        _mdoc = _parse_manual_md(manual_md)
+        if _mdoc:
+            if _mdoc.get("intro"):
+                store.PROJECT_MANUAL_INTRO = _mdoc["intro"]
+            if _mdoc.get("branch"):
+                store.PROJECT_MANUAL_BRANCH_INFO = _mdoc["branch"]
+
+    # 启动装配：发布烘焙配置优先（写死不可改）；开发期读取本地 JSON 与 Markdown
     if is_baked_release():
         _apply_features_dict(getattr(store, "BAKED_FEATURES_CONFIG", None))
         _apply_theme_dict(getattr(store, "BAKED_THEME_CONFIG", None))
+        _apply_markdown_docs(
+            getattr(store, "BAKED_CREDITS_MD", None),
+            getattr(store, "BAKED_MANUAL_MD", None),
+        )
     else:
         _apply_features_dict(_load_game_json("config/features.json"))
         _apply_theme_dict(_load_game_json("config/theme.json"))
+        _apply_markdown_docs(
+            _load_game_text("config/credits.md"),
+            _load_game_text("config/manual.md"),
+        )
 
     # 开发期设置内可视化编辑辅助函数（发布版中 is_dev_config_mode() 恒为 False）
     def dev_toggle_extra(key):

@@ -148,18 +148,23 @@
   - 立即解锁并弹出右上角通知：`$ grant_achievement("ach_start", show_toast=True)`
   - 累计进度类成就（需在字典里加 `"stat_max": 10`）：`$ progress_achievement("ach_id", current_val)`
 
-### 6. 制作人员（`PROJECT_CREDITS_PAGES`）与说明文案
-- 直接编辑 `PROJECT_CREDITS_PAGES`（二维列表，每组为 `(职务, 署名)`）：
-  ```renpy
-  define PROJECT_CREDITS_PAGES = [
-      [
-          (_("作品名称"), _("我的视觉小说")),
-          (_("企划・剧本"), _("作者名")),
-          (_("角色立绘"), _("画师名")),
-      ],
-  ]
+### 6. 制作人员与说明文案（支持 Markdown 文档数据化！）
+除了在 `00_project_config.rpy` 中配置外，模板已内置 **Markdown 自动加载**（发布打包时自动烘焙进只读配置）：
+- **制作人员名单**：直接编辑 `game/config/credits.md`：
+  ```markdown
+  ## 核心制作
+  - 作品名称：我的视觉小说
+  - 企划・剧本：作者名
+  - 角色立绘：画师名
   ```
-- 操作说明正文在 `PROJECT_MANUAL_INTRO` 与 `PROJECT_MANUAL_BRANCH_INFO` 中修改。
+- **游戏说明文案**：直接编辑 `game/config/manual.md`：
+  ```markdown
+  ## 简介
+  这是一款边阅读故事边前进的视觉小说。
+
+  ## 分支说明
+  在关键选项处做出决定，收集属于你的回忆画面与旋律。
+  ```
 
 ---
 

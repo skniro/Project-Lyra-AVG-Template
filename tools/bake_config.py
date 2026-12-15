@@ -18,6 +18,13 @@ def load_json(path):
     return data if isinstance(data, dict) else {}
 
 
+def load_text(path):
+    if not os.path.isfile(path):
+        return ""
+    with open(path, "r", encoding="utf-8-sig") as f:
+        return f.read()
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--project", required=True, help="Ren'Py project root directory")
@@ -34,6 +41,8 @@ def main():
     cfg_dir = os.path.join(args.project, "game", "config")
     features = load_json(os.path.join(cfg_dir, "features.json"))
     theme = load_json(os.path.join(cfg_dir, "theme.json"))
+    credits_md = load_text(os.path.join(cfg_dir, "credits.md"))
+    manual_md = load_text(os.path.join(cfg_dir, "manual.md"))
     features["dev_mode"] = False
 
     content = (
@@ -42,7 +51,9 @@ def main():
         "    BAKED_RELEASE_CONFIG = True\n"
         "    BAKED_FEATURES_CONFIG = %s\n"
         "    BAKED_THEME_CONFIG = %s\n"
-    ) % (pprint.pformat(features, width=100), pprint.pformat(theme, width=100))
+        "    BAKED_CREDITS_MD = %r\n"
+        "    BAKED_MANUAL_MD = %r\n"
+    ) % (pprint.pformat(features, width=100), pprint.pformat(theme, width=100), credits_md, manual_md)
 
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(content)
