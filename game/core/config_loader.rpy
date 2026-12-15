@@ -222,8 +222,83 @@ init -9 python:
         store.PROJECT_ENABLE_LANGUAGE_SELECT = not bool(getattr(store, "PROJECT_ENABLE_LANGUAGE_SELECT", False))
         renpy.restart_interaction()
 
+    def dev_toggle_lang_item(ui_code):
+        if not is_dev_config_mode():
+            return
+        updated = []
+        for _lbl, _rcode, _ucode, _en in getattr(store, "PROJECT_LANGUAGES", []):
+            updated.append((_lbl, _rcode, _ucode, (not _en) if _ucode == ui_code else _en))
+        store.PROJECT_LANGUAGES = updated
+        renpy.restart_interaction()
+
+    def dev_toggle_runtime_switch():
+        if not is_dev_config_mode():
+            return
+        store.PROJECT_THEME_ALLOW_RUNTIME_SWITCH = not bool(getattr(store, "PROJECT_THEME_ALLOW_RUNTIME_SWITCH", True))
+        renpy.restart_interaction()
+
+    def dev_set_color_override(key, hex_val):
+        if not is_dev_config_mode() or not key:
+            return
+        val = (hex_val or "").strip()
+        if not val.startswith("#") or len(val) not in (4, 7, 9):
+            renpy.notify(_("请输入合法的十六进制色值，如 #EA5C91"))
+            return
+        if not isinstance(getattr(persistent, "theme_user_colors", None), dict):
+            persistent.theme_user_colors = {}
+        persistent.theme_user_colors[key] = val
+        if not isinstance(getattr(store, "PROJECT_THEME_OVERRIDES", None), dict):
+            store.PROJECT_THEME_OVERRIDES = {}
+        store.PROJECT_THEME_OVERRIDES.setdefault("colors", {})[key] = val
+        if hasattr(store, "_theme_bump_rev"):
+            _theme_bump_rev()
+        if hasattr(store, "theme_apply_gui_tokens"):
+            theme_apply_gui_tokens()
+        renpy.restart_interaction()
+
+    def dev_clear_color_overrides():
+        if not is_dev_config_mode():
+            return
+        persistent.theme_user_colors = {}
+        if isinstance(getattr(store, "PROJECT_THEME_OVERRIDES", None), dict):
+            store.PROJECT_THEME_OVERRIDES["colors"] = {}
+        if hasattr(store, "_theme_bump_rev"):
+            _theme_bump_rev()
+        if hasattr(store, "theme_apply_gui_tokens"):
+            theme_apply_gui_tokens()
+        renpy.restart_interaction()
+
+    def dev_add_credit_row(role="", name=""):
+        if not is_dev_config_mode():
+            return
+        pages = list(getattr(store, "PROJECT_CREDITS_PAGES", []) or [])
+        if not pages:
+            pages = [[]]
+        pages[-1] = list(pages[-1]) + [(role or _("新职务"), name or _("待填写"))]
+        store.PROJECT_CREDITS_PAGES = pages
+        renpy.restart_interaction()
+
+    def dev_remove_credit_row(page_idx, row_idx):
+        if not is_dev_config_mode():
+            return
+        pages = [list(p) for p in (getattr(store, "PROJECT_CREDITS_PAGES", []) or [])]
+        if 0 <= page_idx < len(pages) and 0 <= row_idx < len(pages[page_idx]):
+            pages[page_idx].pop(row_idx)
+            pages = [p for p in pages if p]
+            store.PROJECT_CREDITS_PAGES = pages
+            renpy.restart_interaction()
+
+    def dev_update_credit_row(page_idx, row_idx, role, name):
+        if not is_dev_config_mode():
+            return
+        pages = [list(p) for p in (getattr(store, "PROJECT_CREDITS_PAGES", []) or [])]
+        if 0 <= page_idx < len(pages) and 0 <= row_idx < len(pages[page_idx]):
+            pages[page_idx][row_idx] = (role, name)
+            store.PROJECT_CREDITS_PAGES = pages
+            renpy.restart_interaction()
+
     def dev_save_local_configs():
-        """将当前在设置内调整的功能开关与主题参数写回 game/config/*.json。"""
+        """将当前在设置内调整的全部配置写回 game/config/{features.json,theme.json,credits.md,manual.md}。"""
         if not is_dev_config_mode():
             return
         try:
@@ -253,25 +328,56 @@ init -9 python:
             with open(_cfg_os.path.join(cfg_dir, "features.json"), "w", encoding="utf-8") as f:
                 _cfg_json.dump(feat_data, f, ensure_ascii=False, indent=2)
 
-            # 2. 保存 theme.json
+            # 2. 保存 theme.json（含色板、颜色覆盖与全部外观参数）
             old_theme = _load_game_json("config/theme.json") or {}
             opts_merged = dict(getattr(store, "THEME_OPTIONS", {}))
             p_opts = getattr(persistent, "theme_options", None)
             if isinstance(p_opts, dict):
                 opts_merged.update(p_opts)
-            # 仅保存可 JSON 序列化的基础参数
             safe_opts = {k: v for k, v in opts_merged.items() if isinstance(v, (bool, int, float, str))}
+
+            colors_merged = dict(old_theme.get("colors", {}))
+            ov_cols = (getattr(store, "PROJECT_THEME_OVERRIDES", None) or {}).get("colors")
+            if isinstance(ov_cols, dict):
+                colors_merged.update(ov_cols)
+            u_cols = getattr(persistent, "theme_user_colors", None)
+            if isinstance(u_cols, dict):
+                colors_merged.update(u_cols)
 
             theme_data = {
                 "default_palette": get_active_palette_id() if hasattr(store, "get_active_palette_id") else old_theme.get("default_palette", "macaron"),
                 "allow_runtime_switch": bool(getattr(store, "PROJECT_THEME_ALLOW_RUNTIME_SWITCH", True)),
-                "colors": dict(old_theme.get("colors", {})),
+                "colors": colors_merged,
                 "options": safe_opts,
                 "custom_palettes": dict(old_theme.get("custom_palettes", {})),
             }
             with open(_cfg_os.path.join(cfg_dir, "theme.json"), "w", encoding="utf-8") as f:
                 _cfg_json.dump(theme_data, f, ensure_ascii=False, indent=2)
 
-            renpy.notify(_("已保存到本地配置文件"))
+            # 3. 保存 credits.md
+            cr_lines = ["# 制作人员名单", ""]
+            for _pi, _pg in enumerate(getattr(store, "PROJECT_CREDITS_PAGES", []) or []):
+                cr_lines.append("## 分组 %d" % (_pi + 1))
+                for _r, _n in _pg:
+                    cr_lines.append("- %s：%s" % (_r, _n))
+                cr_lines.append("")
+            with open(_cfg_os.path.join(cfg_dir, "credits.md"), "w", encoding="utf-8") as f:
+                f.write("\n".join(cr_lines))
+
+            # 4. 保存 manual.md
+            m_lines = [
+                "# 游戏说明",
+                "",
+                "## 简介",
+                str(getattr(store, "PROJECT_MANUAL_INTRO", "")),
+                "",
+                "## 分支说明",
+                str(getattr(store, "PROJECT_MANUAL_BRANCH_INFO", "")),
+                "",
+            ]
+            with open(_cfg_os.path.join(cfg_dir, "manual.md"), "w", encoding="utf-8") as f:
+                f.write("\n".join(m_lines))
+
+            renpy.notify(_("已保存全部配置到本地 (JSON / MD)"))
         except Exception as e:
             renpy.notify(_("保存配置失败：") + str(e))
