@@ -48,9 +48,11 @@ init python:
                 unlock_flowchart_node(n.get("id", ""))
 
     def _resolve_cg_path(filename):
+        if not filename:
+            return ""
         if is_inline_svg(filename):
             return filename
-        norm = filename.replace("\\", "/")
+        norm = str(filename).replace("\\", "/")
         if "/" in norm:
             return norm
         return "images/CG/" + norm

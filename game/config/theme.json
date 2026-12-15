@@ -1,0 +1,16 @@
+{
+  "default_palette": "macaron",
+  "allow_runtime_switch": true,
+  "colors": {},
+  "options": {
+    "card_radius": 20,
+    "button_radius": 999,
+    "shadow_offset": 6,
+    "border_width": 2.4,
+    "show_stripes": true,
+    "show_motifs": true,
+    "show_particles": true,
+    "show_pixel_monsters": true
+  },
+  "custom_palettes": {}
+}

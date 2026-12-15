@@ -10,7 +10,8 @@ init -10 python:
     PROJECT_TITLE_EN = "AVG PROJECT"
     PROJECT_TITLE_JA = "新規ビジュアルノベル"
 
-    PROJECT_ENABLE_LANGUAGE_SELECT = True
+    PROJECT_I18N_ENABLED = False
+    PROJECT_ENABLE_LANGUAGE_SELECT = False
     PROJECT_LANGUAGES = [
         ("日本語", "japanese", "ja", True),
         ("English", "english", "en", False),

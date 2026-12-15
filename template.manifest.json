@@ -53,13 +53,15 @@
     "tools/sync_template.ps1",
     "tools/prepare_release.ps1",
     "template.manifest.json",
-    "TEMPLATE_GUIDE.md"
+    "TEMPLATE_GUIDE.md",
+    "DEV_GUIDE.md"
   ],
   "seed_only": [
     ".gitignore",
     ".vscode/settings.json",
     "game/.gitattributes",
     "game/script.rpy",
+    "game/config/**",
     "game/theme/**",
     "game/project/**",
     "game/tl/japanese/project_strings.rpy",

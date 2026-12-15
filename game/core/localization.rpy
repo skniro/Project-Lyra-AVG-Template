@@ -24,7 +24,7 @@ init python:
 
 
 label splashscreen:
-    if PROJECT_ENABLE_LANGUAGE_SELECT and not persistent.language_chosen:
+    if is_i18n_enabled() and PROJECT_ENABLE_LANGUAGE_SELECT and not persistent.language_chosen:
         call screen language_select
         $ persistent.language_chosen = True
         $ set_ui_language(_return)
