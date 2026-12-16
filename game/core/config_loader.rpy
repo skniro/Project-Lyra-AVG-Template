@@ -13,6 +13,7 @@
 
 init -9 python:
 
+    import io as _cfg_io
     import json as _cfg_json
     import os as _cfg_os
 
@@ -22,14 +23,14 @@ init -9 python:
         try:
             disk_path = _cfg_os.path.join(config.gamedir, *rel_path.split("/"))
             if _cfg_os.path.isfile(disk_path):
-                with open(disk_path, "r", encoding="utf-8-sig") as f:
+                with _cfg_io.open(disk_path, "r", encoding="utf-8-sig") as f:
                     return f.read()
         except Exception:
             pass
         try:
             if renpy.loadable(rel_path):
-                with renpy.open_file(rel_path, encoding="utf-8-sig") as f:
-                    return f.read()
+                with renpy.open_file(rel_path) as f:
+                    return f.read().decode("utf-8-sig")
         except Exception:
             pass
         return None
@@ -331,7 +332,7 @@ init -9 python:
                     "languages": langs_out,
                 },
             }
-            with open(_cfg_os.path.join(cfg_dir, "features.json"), "w", encoding="utf-8") as f:
+            with _cfg_io.open(_cfg_os.path.join(cfg_dir, "features.json"), "w", encoding="utf-8") as f:
                 _cfg_json.dump(feat_data, f, ensure_ascii=False, indent=2)
 
             # 2. 保存 theme.json（含色板、颜色覆盖与全部外观参数）
@@ -357,7 +358,7 @@ init -9 python:
                 "options": safe_opts,
                 "custom_palettes": dict(old_theme.get("custom_palettes", {})),
             }
-            with open(_cfg_os.path.join(cfg_dir, "theme.json"), "w", encoding="utf-8") as f:
+            with _cfg_io.open(_cfg_os.path.join(cfg_dir, "theme.json"), "w", encoding="utf-8") as f:
                 _cfg_json.dump(theme_data, f, ensure_ascii=False, indent=2)
 
             # 3. 保存 credits.md
@@ -367,7 +368,7 @@ init -9 python:
                 for _r, _n in _pg:
                     cr_lines.append("- %s：%s" % (_r, _n))
                 cr_lines.append("")
-            with open(_cfg_os.path.join(cfg_dir, "credits.md"), "w", encoding="utf-8") as f:
+            with _cfg_io.open(_cfg_os.path.join(cfg_dir, "credits.md"), "w", encoding="utf-8") as f:
                 f.write("\n".join(cr_lines))
 
             # 4. 保存 manual.md
@@ -381,9 +382,23 @@ init -9 python:
                 str(getattr(store, "PROJECT_MANUAL_BRANCH_INFO", "")),
                 "",
             ]
-            with open(_cfg_os.path.join(cfg_dir, "manual.md"), "w", encoding="utf-8") as f:
+            with _cfg_io.open(_cfg_os.path.join(cfg_dir, "manual.md"), "w", encoding="utf-8") as f:
                 f.write("\n".join(m_lines))
 
             renpy.notify(_("已保存全部配置到本地 (JSON / MD)"))
         except Exception as e:
             renpy.notify(_("保存配置失败：") + str(e))
+
+
+# 在 project/00_project_config.rpy (init -2) 之后再次覆盖 Markdown 文档，确保 credits.md / manual.md 优先于代码默认值
+init 0 python:
+    if is_baked_release():
+        _apply_markdown_docs(
+            getattr(store, "BAKED_CREDITS_MD", None),
+            getattr(store, "BAKED_MANUAL_MD", None),
+        )
+    else:
+        _apply_markdown_docs(
+            _load_game_text("config/credits.md"),
+            _load_game_text("config/manual.md"),
+        )
