@@ -181,7 +181,44 @@ define PROJECT_VOICE_CAST = [
 - **头像图片**：推荐 `128×128` 透明底或圆角 PNG，放入 `game/images/characters/<tag>/avatar.png`（若暂未放图或填 `None`，主题会自动显示默认矢量头像占位）。
 - **示例配音音频**：将 `.ogg` / `.wav` / `.mp3` 试听音频放入 `game/audio/voice/`（如 `game/audio/voice/sample_yume.wav`），点击「▶ 试听」会直接在该角色的独立语音通道 `voice_<tag>` 上播放，并实时响应左侧独立音量条。
 
-### 8. 在剧情脚本（`.rpy`）中解锁 CG / 音乐 / 回想 / 流程图 / 成就速查
+### 8. 对话界面可选部件：左上角场景 HUD 与右侧悬浮快捷栏
+
+这两项部件均在 **`game/config/features.json` 的 `"ui"` 字段**（或开发模式 **系统设置 → 开发·功能**）中控制，发布打包后自动写死：
+
+```json
+"ui": {
+  "show_story_hud": false,
+  "show_side_quick_menu": true,
+  "side_quick_buttons": ["hide", "voice", "log"]
+}
+```
+
+#### (1) 左上角日期 / 天气 / 地点 HUD（`show_story_hud`）
+- **开启方式**：在 `features.json` 中设 `"show_story_hud": true`，或在开发模式「系统设置 → 开发·功能」中开启 **「左上角场景 HUD」** 并保存。
+- **剧情中设置内容**：调用 `$ set_story_hud(date_text, weather, location, theme)`：
+  ```renpy
+  # 参数说明：
+  #   date_text : 日期文本，如 "8月29日 (土)"（可留空 ""）
+  #   weather   : 天气图标，支持 "sunny"（晴天）/ "rain"（雨天）/ "night"（星空夜）或留空 ""
+  #   location  : 场景地点名称，如 _("放学后的天台")
+  #   theme     : 底部色带色调，支持 "day"（晴空蓝）/ "dusk"（暖黄）/ "night"（深紫夜）
+  $ set_story_hud("8月29日 (土)", "sunny", _("放学后的天台"), theme="day")
+
+  # 隐藏当前场景的 HUD（传全空字符串即可）：
+  $ set_story_hud("", "", "", theme="day")
+  ```
+
+#### (2) 右侧悬浮快捷栏（`show_side_quick_menu` 与 `side_quick_buttons`）
+- **`show_side_quick_menu`**：控制是否显示对话界面右侧悬浮卡片（`true` 显示 / `false` 隐藏）。
+- **`side_quick_buttons`**：自由勾选要显示的按钮列表与顺序，支持以下 ID：
+  - `"hide"`：隐藏界面
+  - `"voice"`：重听语音
+  - `"log"`：对话履历
+  - `"qsave"`：快速保存
+  - `"auto"`：自动播放
+  - `"skip"`：快进
+
+### 9. 在剧情脚本（`.rpy`）中解锁 CG / 音乐 / 回想 / 流程图 / 成就速查
 
 在 `game/script.rpy` 或 `game/chapters/*.rpy` 中直接调用以下模板内置接口即可（解锁状态自动持久化保存，跨周目保留）：
 

@@ -21,6 +21,11 @@ init -9 python:
     _PY_LIST = _cfg_builtins.list
 
     PROJECT_DEV_MODE = False
+    PROJECT_UI_FEATURES = {
+        "show_story_hud": False,
+        "show_side_quick_menu": True,
+        "side_quick_buttons": ["hide", "voice", "log"],
+    }
 
     def _load_game_text(rel_path):
         try:
@@ -59,6 +64,22 @@ init -9 python:
         """检查多语言 (i18n) 模块是否开启（默认关闭）。"""
         return bool(getattr(store, "PROJECT_I18N_ENABLED", False))
 
+    def is_ui_feature_enabled(key, default=False):
+        """检查对话界面可选部件（如左上角场景 HUD、右侧悬浮快捷栏）是否开启。"""
+        cfg = getattr(store, "PROJECT_UI_FEATURES", None)
+        if isinstance(cfg, _PY_DICT) and key in cfg:
+            return bool(cfg[key])
+        return bool(default)
+
+    def get_side_quick_buttons():
+        """返回右侧悬浮快捷栏启用的按钮 ID 列表。"""
+        cfg = getattr(store, "PROJECT_UI_FEATURES", None)
+        if isinstance(cfg, _PY_DICT):
+            btns = cfg.get("side_quick_buttons")
+            if isinstance(btns, _PY_LIST):
+                return list(btns)
+        return ["hide", "voice", "log"]
+
     def _apply_features_dict(cfg):
         if not isinstance(cfg, _PY_DICT):
             return
@@ -72,6 +93,12 @@ init -9 python:
             if not isinstance(getattr(store, "PROJECT_EXTRAS_FEATURES", None), _PY_DICT):
                 store.PROJECT_EXTRAS_FEATURES = {}
             store.PROJECT_EXTRAS_FEATURES.update(_ext)
+
+        _ui = cfg.get("ui")
+        if isinstance(_ui, _PY_DICT):
+            if not isinstance(getattr(store, "PROJECT_UI_FEATURES", None), _PY_DICT):
+                store.PROJECT_UI_FEATURES = {}
+            store.PROJECT_UI_FEATURES.update(_ui)
 
         _i18n = cfg.get("i18n")
         if isinstance(_i18n, _PY_DICT):
@@ -218,6 +245,27 @@ init -9 python:
         store.PROJECT_EXTRAS_FEATURES[key] = not bool(store.PROJECT_EXTRAS_FEATURES.get(key, True))
         renpy.restart_interaction()
 
+    def dev_toggle_ui_feature(key):
+        if not is_dev_config_mode():
+            return
+        if not isinstance(getattr(store, "PROJECT_UI_FEATURES", None), _PY_DICT):
+            store.PROJECT_UI_FEATURES = {}
+        store.PROJECT_UI_FEATURES[key] = not bool(store.PROJECT_UI_FEATURES.get(key, False))
+        renpy.restart_interaction()
+
+    def dev_toggle_side_quick_btn(btn_id):
+        if not is_dev_config_mode():
+            return
+        if not isinstance(getattr(store, "PROJECT_UI_FEATURES", None), _PY_DICT):
+            store.PROJECT_UI_FEATURES = {}
+        cur = list(get_side_quick_buttons())
+        if btn_id in cur:
+            cur.remove(btn_id)
+        else:
+            cur.append(btn_id)
+        store.PROJECT_UI_FEATURES["side_quick_buttons"] = cur
+        renpy.restart_interaction()
+
     def dev_toggle_i18n():
         if not is_dev_config_mode():
             return
@@ -328,6 +376,11 @@ init -9 python:
             feat_data = {
                 "dev_mode": True,
                 "extras": dict(getattr(store, "PROJECT_EXTRAS_FEATURES", {})),
+                "ui": {
+                    "show_story_hud": is_ui_feature_enabled("show_story_hud", False),
+                    "show_side_quick_menu": is_ui_feature_enabled("show_side_quick_menu", True),
+                    "side_quick_buttons": list(get_side_quick_buttons()),
+                },
                 "i18n": {
                     "enabled": bool(getattr(store, "PROJECT_I18N_ENABLED", False)),
                     "show_language_select": bool(getattr(store, "PROJECT_ENABLE_LANGUAGE_SELECT", False)),

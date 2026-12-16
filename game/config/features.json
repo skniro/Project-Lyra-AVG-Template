@@ -9,6 +9,11 @@
     "ending_stamps": false,
     "world_map": false
   },
+  "ui": {
+    "show_story_hud": false,
+    "show_side_quick_menu": true,
+    "side_quick_buttons": ["hide", "voice", "log"]
+  },
   "i18n": {
     "enabled": false,
     "show_language_select": false,
