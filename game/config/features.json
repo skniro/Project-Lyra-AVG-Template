@@ -1,5 +1,7 @@
 {
   "dev_mode": true,
+  "version": "0.1.0",
+  "build_date": "2026-12-16",
   "steam": false,
   "extras": {
     "cg_gallery": true,

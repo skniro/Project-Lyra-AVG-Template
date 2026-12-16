@@ -93,6 +93,11 @@ init -9 python:
         else:
             store.PROJECT_DEV_MODE = False
         store.PROJECT_STEAM_ENABLED = bool(cfg.get("steam", False))
+        if cfg.get("version") is not None and str(cfg.get("version")).strip():
+            store.PROJECT_VERSION_OVERRIDE = str(cfg.get("version")).strip()
+        if "build_date" in cfg:
+            _bd = str(cfg.get("build_date") or "").strip()
+            store.PROJECT_BUILD_DATE_OVERRIDE = _bd if _bd else None
 
         _ext = cfg.get("extras")
         if isinstance(_ext, _PY_DICT):
@@ -421,6 +426,8 @@ init -9 python:
                 })
             feat_data = {
                 "dev_mode": True,
+                "version": str(getattr(config, "version", "0.1.0") or "0.1.0").strip(),
+                "build_date": str(getattr(store, "PROJECT_BUILD_DATE", "") or "").strip(),
                 "steam": is_steam_feature_enabled(),
                 "extras": dict(getattr(store, "PROJECT_EXTRAS_FEATURES", {})),
                 "ui": {
@@ -506,11 +513,15 @@ init -9 python:
             renpy.notify(_("保存配置失败：") + str(e))
 
 
-# 在 project/00_project_config.rpy (init -2) 之后再次覆盖 Markdown 文档，确保 credits.md / manual.md 优先于代码默认值
+# 在 project/00_project_config.rpy 与 01_options_project.rpy 之后应用版本号、构建日期与 Markdown 文档
 # 同时在未启用开屏语言选择时复位 language_chosen，保证日后在 features.json 开启后下次启动必定弹出语言选择屏
-init 0 python:
+init 1 python:
     if not (is_i18n_enabled() and bool(getattr(store, "PROJECT_ENABLE_LANGUAGE_SELECT", False))):
         persistent.language_chosen = False
+    if getattr(store, "PROJECT_VERSION_OVERRIDE", None):
+        config.version = store.PROJECT_VERSION_OVERRIDE
+    if hasattr(store, "PROJECT_BUILD_DATE_OVERRIDE"):
+        store.PROJECT_BUILD_DATE = store.PROJECT_BUILD_DATE_OVERRIDE
     if is_baked_release():
         _apply_markdown_docs(
             getattr(store, "BAKED_CREDITS_MD", None),
