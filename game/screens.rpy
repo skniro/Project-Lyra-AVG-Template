@@ -1627,46 +1627,59 @@ screen prefs_basic():
         ])
 
 
-default _prefs_preview_nonce = 0
+init python:
+    class _ResetStDisplayable(renpy.Displayable):
+        """将子组件的时间轴 st 归零，保证设置预览的 slow_cps 每次重建都从第 0 字逐字播放。"""
+        def __init__(self, child, key=None, **properties):
+            super(_ResetStDisplayable, self).__init__(**properties)
+            self.child = renpy.displayable(child)
+            self.key = key
+            self._base_st = None
+
+        def render(self, width, height, st, at):
+            if self._base_st is None or st < self._base_st:
+                self._base_st = st
+            local_st = max(0.0, st - self._base_st)
+            cr = renpy.render(self.child, width, height, local_st, at)
+            rv = renpy.Render(cr.width, cr.height)
+            rv.blit(cr, (0, 0))
+            return rv
+
+        def visit(self):
+            return [self.child]
 
 
 screen prefs_text_preview(sample_text=None):
     $ _sample = sample_text or _("此文本反映了文字速度等设置的结果。")
     $ _cps = preferences.text_cps
+    $ _alpha = max(0.0, min(1.0, getattr(persistent, "window_opacity", 100) / 100.0))
+    $ _base_bg = style.options_preview_frame.background
+    $ _pv_bg = Transform(renpy.displayable(_base_bg), alpha=_alpha) if _base_bg is not None else None
     $ _pv_key = (
         _cps,
         round(float(preferences.afm_time), 2),
         preferences.language,
         getattr(persistent, "font_choice", "sans"),
         getattr(persistent, "window_color", "light"),
-        int(getattr(persistent, "window_opacity", 100)),
         getattr(persistent, "read_mark", "off"),
-        _prefs_preview_nonce,
     )
 
     frame:
         style "options_preview_frame"
+        if _pv_bg is not None:
+            background _pv_bg
 
-        hbox:
-            xfill True
-            yfill True
-            spacing 16
-
-            fixed:
-                xfill True
-                yfill True
-                for _k index _k in [_pv_key]:
-                    text _sample:
-                        style "options_preview_text"
-                        font prefs_font()
-                        slow (_cps > 0)
-                        slow_cps _cps
-                        yalign 0.5
-
-            textbutton _("重播"):
-                action SetVariable("_prefs_preview_nonce", _prefs_preview_nonce + 1)
-                style "options_segment"
-                yalign 0.5
+        for _k index _k in [_pv_key]:
+            add _ResetStDisplayable(
+                Text(
+                    _sample,
+                    style="options_preview_text",
+                    font=prefs_font(),
+                    slow=(_cps > 0),
+                    slow_cps=_cps,
+                ),
+                key=_k,
+            ) yalign 0.5
 
 
 screen prefs_text1():
