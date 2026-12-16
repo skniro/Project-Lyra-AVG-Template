@@ -189,30 +189,57 @@ init -9 python:
         return pages if pages else None
 
     def _parse_manual_md(md_text):
-        """解析 game/config/manual.md 为 {intro, branch_info}。"""
+        """解析 game/config/manual.md 为 {intro, controls, branch, tips}。"""
         if not md_text:
             return None
-        sections = {}
+        sections = {"controls": [], "tips": []}
         cur_key = "intro"
         buf = []
+
+        def _flush():
+            if not buf:
+                return
+            if cur_key in ("intro", "branch"):
+                sections[cur_key] = "\n".join(buf).strip()
+            elif cur_key == "controls":
+                for raw_l in buf:
+                    s_l = raw_l.strip()
+                    if s_l.startswith(("- ", "* ")):
+                        body = s_l[2:].strip()
+                        if "：" in body:
+                            k, v = body.split("：", 1)
+                            sections["controls"].append((k.strip(), v.strip()))
+                        elif ":" in body:
+                            k, v = body.split(":", 1)
+                            sections["controls"].append((k.strip(), v.strip()))
+            elif cur_key == "tips":
+                for raw_l in buf:
+                    s_l = raw_l.strip()
+                    if s_l.startswith(("- ", "* ")):
+                        sections["tips"].append(s_l[2:].strip())
+                    elif s_l:
+                        sections["tips"].append(s_l)
+            del buf[:]
+
         for raw in md_text.splitlines():
             line = raw.rstrip()
             s = line.strip()
             if s.startswith("# "):
                 continue
             if s.startswith("## "):
-                if buf:
-                    sections[cur_key] = "\n".join(buf).strip()
-                    buf = []
+                _flush()
                 heading = s[3:].strip().lower()
-                if any(w in heading for w in ("分支", "branch", "route")):
+                if any(w in heading for w in ("键位", "操作", "control", "key")):
+                    cur_key = "controls"
+                elif any(w in heading for w in ("分支", "branch", "route")):
                     cur_key = "branch"
+                elif any(w in heading for w in ("提示", "tip", "note")):
+                    cur_key = "tips"
                 else:
                     cur_key = "intro"
                 continue
             buf.append(line)
-        if buf:
-            sections[cur_key] = "\n".join(buf).strip()
+        _flush()
         return sections if sections else None
 
     def _apply_markdown_docs(credits_md, manual_md):
@@ -225,6 +252,10 @@ init -9 python:
                 store.PROJECT_MANUAL_INTRO = _mdoc["intro"]
             if _mdoc.get("branch"):
                 store.PROJECT_MANUAL_BRANCH_INFO = _mdoc["branch"]
+            if _mdoc.get("controls"):
+                store.PROJECT_MANUAL_CONTROLS = _mdoc["controls"]
+            if _mdoc.get("tips"):
+                store.PROJECT_MANUAL_TIPS = _mdoc["tips"]
 
     # 启动装配：发布烘焙配置优先（写死不可改）；开发期读取本地 JSON 与 Markdown
     if is_baked_release():
@@ -446,17 +477,27 @@ init -9 python:
             with _cfg_io.open(_cfg_os.path.join(cfg_dir, "credits.md"), "w", encoding="utf-8") as f:
                 f.write("\n".join(cr_lines))
 
-            # 4. 保存 manual.md
+            # 4. 保存 manual.md（完整 4 段数据化内容）
             m_lines = [
                 "# 游戏说明",
                 "",
                 "## 简介",
                 str(getattr(store, "PROJECT_MANUAL_INTRO", "")),
                 "",
+                "## 操作键位",
+            ]
+            for _mk, _mv in (getattr(store, "PROJECT_MANUAL_CONTROLS", []) or []):
+                m_lines.append("- %s：%s" % (_mk, _mv))
+            m_lines.extend([
+                "",
                 "## 分支说明",
                 str(getattr(store, "PROJECT_MANUAL_BRANCH_INFO", "")),
                 "",
-            ]
+                "## 游玩提示",
+            ])
+            for _mt in (getattr(store, "PROJECT_MANUAL_TIPS", []) or []):
+                m_lines.append("- %s" % _mt)
+            m_lines.append("")
             with _cfg_io.open(_cfg_os.path.join(cfg_dir, "manual.md"), "w", encoding="utf-8") as f:
                 f.write("\n".join(m_lines))
 

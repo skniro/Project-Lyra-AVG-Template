@@ -23,8 +23,20 @@ init -10 python:
     PROJECT_SHOW_MAIN_MENU_TITLE_TEXT = True
     PROJECT_BUILD_DATE = None
 
-    PROJECT_MANUAL_INTRO = _("这是一款边阅读故事边前进的视觉小说。\n按照途中玩家所作的选择，故事会变得变得不一样。")
+    PROJECT_MANUAL_INTRO = _("这是一款边阅读故事边前进的视觉小说。\n按照途中玩家所作的选择，故事会变得不一样。")
     PROJECT_MANUAL_BRANCH_INFO = _("故事会在关键选项处产生分支，\n根据玩家的决定进入不同的剧情路线。")
+    PROJECT_MANUAL_CONTROLS = [
+        ("Enter / Space / 左键", _("推进对话与确认选择")),
+        ("Ctrl / Tab", _("快进已读对话 / 切换快进")),
+        ("Esc / 右键", _("打开游戏内中转菜单")),
+        ("滚轮向上 / PageUp", _("打开对话履历")),
+        ("H 键", _("隐藏或显示对话框")),
+    ]
+    PROJECT_MANUAL_TIPS = [
+        _("1. 在剧情分支处做出不同选择，可以体验多条角色路线与结局。"),
+        _("2. 随时可使用「保存」与「快速保存」记录进度，并通过「对话履历」重温台词。"),
+        _("3. 可在「系统设置」中自由调整文字速度、音量与界面外观。"),
+    ]
     PROJECT_MANUAL_EXTRA_PAGES = []
 
     PROJECT_MUSIC_SUBTITLE = _("BGM")
