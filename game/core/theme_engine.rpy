@@ -28,6 +28,12 @@ init -7 python:
     THEME_OPTIONS = dict(THEME_DEFAULT_OPTIONS)
     _THEME_SVG_CACHE = {}
     _THEME_REV = 0
+    THEME_PALETTE_HOOKS = []
+
+    def register_theme_palette_hook(fn):
+        """注册主题色板/颜色变更回调，供主题层同步更新 Ren'Py style.* 属性并重建样式。"""
+        if callable(fn) and fn not in THEME_PALETTE_HOOKS:
+            THEME_PALETTE_HOOKS.append(fn)
 
     def _theme_bump_rev():
         global _THEME_REV
@@ -147,6 +153,15 @@ init -7 python:
             gui.idle_color = pal["ink"]
             gui.choice_button_text_idle_color = pal["ink"]
             gui.choice_button_text_hover_color = pal["ink"]
+        for _hook in list(THEME_PALETTE_HOOKS):
+            try:
+                _hook(pal)
+            except Exception:
+                pass
+        try:
+            style.rebuild()
+        except Exception:
+            pass
 
     def set_theme_palette(palette_id):
         """切换当前生效的主题色板，清空缓存并同步 gui 令牌。"""
