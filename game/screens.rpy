@@ -1996,7 +1996,7 @@ screen prefs_system():
                                 style "options_segment"
                                 selected (preferences.language == _lcode)
 
-        if config.developer:
+        if is_dev_mode():
             use pref_action_row(_("开发测试"), [
                 (_("全部鉴赏解锁"), Function(unlock_all_extras)),
                 (_("清除本地成就"), Function(clear_all_local_achievements)),
