@@ -1,6 +1,6 @@
 {
   "template_name": "AVGTemplate",
-  "template_version": "1.4.0",
+  "template_version": "2.0.0",
   "description": "通用 Ren'Py 视觉小说模板：核心框架（template_owned）、模块化主题皮肤（game/theme）与项目配置/剧情/资源（project_owned）三层解耦，支持无冲突同步模板更新、用户高度自定义主题与多平台打包发布。",
   "template_owned": [
     "game/core/**",
