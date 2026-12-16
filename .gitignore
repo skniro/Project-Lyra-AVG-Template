@@ -28,3 +28,6 @@
 /*.keystore
 /*.jks
 /tmp/
+
+# Local AI agent rules
+/AGENTS.md
