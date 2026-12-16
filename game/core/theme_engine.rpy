@@ -164,10 +164,13 @@ init -7 python:
             pass
 
     def set_theme_palette(palette_id):
-        """切换当前生效的主题色板，清空缓存并同步 gui 令牌。"""
+        """切换当前生效的主题色板，清空旧单色覆盖与 SVG 缓存并同步 gui 与 style。"""
         if palette_id not in THEME_PALETTES:
             return
         persistent.theme_palette_id = palette_id
+        persistent.theme_user_colors = {}
+        if isinstance(getattr(store, "PROJECT_THEME_OVERRIDES", None), dict):
+            store.PROJECT_THEME_OVERRIDES["colors"] = {}
         _theme_bump_rev()
         theme_apply_gui_tokens(palette_id)
         renpy.restart_interaction()
