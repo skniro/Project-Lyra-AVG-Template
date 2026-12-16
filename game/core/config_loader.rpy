@@ -278,6 +278,9 @@ init -9 python:
         if not is_dev_config_mode():
             return
         store.PROJECT_ENABLE_LANGUAGE_SELECT = not bool(getattr(store, "PROJECT_ENABLE_LANGUAGE_SELECT", False))
+        if store.PROJECT_ENABLE_LANGUAGE_SELECT:
+            persistent.language_chosen = False
+            renpy.save_persistent()
         renpy.restart_interaction()
 
     def dev_toggle_lang_item(ui_code):
@@ -390,6 +393,9 @@ init -9 python:
             }
             with _cfg_io.open(_cfg_os.path.join(cfg_dir, "features.json"), "w", encoding="utf-8") as f:
                 _cfg_json.dump(feat_data, f, ensure_ascii=False, indent=2)
+            if feat_data["i18n"]["enabled"] and feat_data["i18n"]["show_language_select"]:
+                persistent.language_chosen = False
+                renpy.save_persistent()
 
             # 2. 保存 theme.json（含色板、颜色覆盖与全部外观参数）
             old_theme = _load_game_json("config/theme.json") or {}
@@ -447,7 +453,10 @@ init -9 python:
 
 
 # 在 project/00_project_config.rpy (init -2) 之后再次覆盖 Markdown 文档，确保 credits.md / manual.md 优先于代码默认值
+# 同时在未启用开屏语言选择时复位 language_chosen，保证日后在 features.json 开启后下次启动必定弹出语言选择屏
 init 0 python:
+    if not (is_i18n_enabled() and bool(getattr(store, "PROJECT_ENABLE_LANGUAGE_SELECT", False))):
+        persistent.language_chosen = False
     if is_baked_release():
         _apply_markdown_docs(
             getattr(store, "BAKED_CREDITS_MD", None),
