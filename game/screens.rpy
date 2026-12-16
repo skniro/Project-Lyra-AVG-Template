@@ -1696,11 +1696,12 @@ screen prefs_text1():
             (_("宋体"), "serif", True),
         ])
 
-        use pref_field_row(_("窗口颜色"), "window_color", [
-            (_("浅蓝色"), "light", True),
-            (_("深蓝色"), "deep", True),
-            (_("黑色"), "black", True),
-        ])
+        if theme_option("show_window_color_option", True):
+            use pref_field_row(_("窗口颜色"), "window_color", [
+                (_("浅蓝色"), "light", True),
+                (_("深蓝色"), "deep", True),
+                (_("黑色"), "black", True),
+            ])
 
         use pref_slider_row(_("窗口透明度"), FieldValue(persistent, "window_opacity", range=100, step=5))
 
