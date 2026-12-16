@@ -13,9 +13,12 @@
 
 init -9 python:
 
+    import builtins as _cfg_builtins
     import io as _cfg_io
     import json as _cfg_json
     import os as _cfg_os
+    _PY_DICT = _cfg_builtins.dict
+    _PY_LIST = _cfg_builtins.list
 
     PROJECT_DEV_MODE = False
 
@@ -41,7 +44,7 @@ init -9 python:
             return None
         try:
             data = _cfg_json.loads(raw)
-            return data if isinstance(data, dict) else None
+            return data if isinstance(data, _PY_DICT) else None
         except Exception:
             return None
 
@@ -57,7 +60,7 @@ init -9 python:
         return bool(getattr(store, "PROJECT_I18N_ENABLED", False))
 
     def _apply_features_dict(cfg):
-        if not isinstance(cfg, dict):
+        if not isinstance(cfg, _PY_DICT):
             return
         if not is_baked_release():
             store.PROJECT_DEV_MODE = bool(cfg.get("dev_mode", False))
@@ -65,22 +68,22 @@ init -9 python:
             store.PROJECT_DEV_MODE = False
 
         _ext = cfg.get("extras")
-        if isinstance(_ext, dict):
-            if not isinstance(getattr(store, "PROJECT_EXTRAS_FEATURES", None), dict):
+        if isinstance(_ext, _PY_DICT):
+            if not isinstance(getattr(store, "PROJECT_EXTRAS_FEATURES", None), _PY_DICT):
                 store.PROJECT_EXTRAS_FEATURES = {}
             store.PROJECT_EXTRAS_FEATURES.update(_ext)
 
         _i18n = cfg.get("i18n")
-        if isinstance(_i18n, dict):
+        if isinstance(_i18n, _PY_DICT):
             store.PROJECT_I18N_ENABLED = bool(_i18n.get("enabled", False))
             store.PROJECT_ENABLE_LANGUAGE_SELECT = bool(
                 store.PROJECT_I18N_ENABLED and _i18n.get("show_language_select", False)
             )
             _langs = _i18n.get("languages")
-            if isinstance(_langs, list) and _langs:
+            if isinstance(_langs, _PY_LIST) and _langs:
                 _parsed = []
                 for _item in _langs:
-                    if isinstance(_item, dict):
+                    if isinstance(_item, _PY_DICT):
                         _parsed.append((
                             _item.get("label", ""),
                             _item.get("renpy_code", None),
@@ -91,7 +94,7 @@ init -9 python:
                     store.PROJECT_LANGUAGES = _parsed
 
     def _apply_theme_dict(cfg):
-        if not isinstance(cfg, dict):
+        if not isinstance(cfg, _PY_DICT):
             return
         if cfg.get("default_palette"):
             store.PROJECT_THEME_DEFAULT_PALETTE = cfg["default_palette"]
@@ -99,22 +102,22 @@ init -9 python:
             store.PROJECT_THEME_ALLOW_RUNTIME_SWITCH = bool(cfg["allow_runtime_switch"])
 
         _ov = {}
-        if isinstance(cfg.get("colors"), dict) and cfg["colors"]:
+        if isinstance(cfg.get("colors"), _PY_DICT) and cfg["colors"]:
             _ov["colors"] = dict(cfg["colors"])
-        if isinstance(cfg.get("options"), dict) and cfg["options"]:
+        if isinstance(cfg.get("options"), _PY_DICT) and cfg["options"]:
             _ov["options"] = dict(cfg["options"])
         if _ov:
-            if not isinstance(getattr(store, "PROJECT_THEME_OVERRIDES", None), dict):
+            if not isinstance(getattr(store, "PROJECT_THEME_OVERRIDES", None), _PY_DICT):
                 store.PROJECT_THEME_OVERRIDES = {}
             for _k, _v in _ov.items():
-                if isinstance(store.PROJECT_THEME_OVERRIDES.get(_k), dict):
+                if isinstance(store.PROJECT_THEME_OVERRIDES.get(_k), _PY_DICT):
                     store.PROJECT_THEME_OVERRIDES[_k].update(_v)
                 else:
                     store.PROJECT_THEME_OVERRIDES[_k] = _v
 
         _cp = cfg.get("custom_palettes")
-        if isinstance(_cp, dict) and _cp:
-            if not isinstance(getattr(store, "PROJECT_THEME_PALETTES", None), dict):
+        if isinstance(_cp, _PY_DICT) and _cp:
+            if not isinstance(getattr(store, "PROJECT_THEME_PALETTES", None), _PY_DICT):
                 store.PROJECT_THEME_PALETTES = {}
             store.PROJECT_THEME_PALETTES.update(_cp)
 
@@ -210,7 +213,7 @@ init -9 python:
     def dev_toggle_extra(key):
         if not is_dev_config_mode():
             return
-        if not isinstance(getattr(store, "PROJECT_EXTRAS_FEATURES", None), dict):
+        if not isinstance(getattr(store, "PROJECT_EXTRAS_FEATURES", None), _PY_DICT):
             store.PROJECT_EXTRAS_FEATURES = {}
         store.PROJECT_EXTRAS_FEATURES[key] = not bool(store.PROJECT_EXTRAS_FEATURES.get(key, True))
         renpy.restart_interaction()
@@ -251,10 +254,10 @@ init -9 python:
         if not val.startswith("#") or len(val) not in (4, 7, 9):
             renpy.notify(_("请输入合法的十六进制色值，如 #EA5C91"))
             return
-        if not isinstance(getattr(persistent, "theme_user_colors", None), dict):
+        if not isinstance(getattr(persistent, "theme_user_colors", None), _PY_DICT):
             persistent.theme_user_colors = {}
         persistent.theme_user_colors[key] = val
-        if not isinstance(getattr(store, "PROJECT_THEME_OVERRIDES", None), dict):
+        if not isinstance(getattr(store, "PROJECT_THEME_OVERRIDES", None), _PY_DICT):
             store.PROJECT_THEME_OVERRIDES = {}
         store.PROJECT_THEME_OVERRIDES.setdefault("colors", {})[key] = val
         if hasattr(store, "_theme_bump_rev"):
@@ -267,7 +270,7 @@ init -9 python:
         if not is_dev_config_mode():
             return
         persistent.theme_user_colors = {}
-        if isinstance(getattr(store, "PROJECT_THEME_OVERRIDES", None), dict):
+        if isinstance(getattr(store, "PROJECT_THEME_OVERRIDES", None), _PY_DICT):
             store.PROJECT_THEME_OVERRIDES["colors"] = {}
         if hasattr(store, "_theme_bump_rev"):
             _theme_bump_rev()
@@ -339,16 +342,16 @@ init -9 python:
             old_theme = _load_game_json("config/theme.json") or {}
             opts_merged = dict(getattr(store, "THEME_OPTIONS", {}))
             p_opts = getattr(persistent, "theme_options", None)
-            if isinstance(p_opts, dict):
+            if isinstance(p_opts, _PY_DICT):
                 opts_merged.update(p_opts)
             safe_opts = {k: v for k, v in opts_merged.items() if isinstance(v, (bool, int, float, str))}
 
             colors_merged = dict(old_theme.get("colors", {}))
             ov_cols = (getattr(store, "PROJECT_THEME_OVERRIDES", None) or {}).get("colors")
-            if isinstance(ov_cols, dict):
+            if isinstance(ov_cols, _PY_DICT):
                 colors_merged.update(ov_cols)
             u_cols = getattr(persistent, "theme_user_colors", None)
-            if isinstance(u_cols, dict):
+            if isinstance(u_cols, _PY_DICT):
                 colors_merged.update(u_cols)
 
             theme_data = {
