@@ -1920,17 +1920,18 @@ screen prefs_system():
                         style "options_scale"
                         selected is_current_window_scale(scale)
 
-        use pref_row(_("Steam 集成")):
-            hbox:
-                spacing 14
-                if is_steam_active():
-                    $ _sname = steam_persona_name() or "Steam"
-                    text (__("已连接：%s") % _sname) style "options_preview_text" yalign 0.5
-                    textbutton _("打开 Steam 成就"):
-                        action Function(steam_open_overlay, "Achievements")
-                        style "options_segment"
-                else:
-                    text _("未检测到 Steam 运行环境（本地/独立模式）") style "options_preview_text" yalign 0.5
+        if is_steam_feature_enabled():
+            use pref_row(_("Steam 集成")):
+                hbox:
+                    spacing 14
+                    if is_steam_active():
+                        $ _sname = steam_persona_name() or "Steam"
+                        text (__("已连接：%s") % _sname) style "options_preview_text" yalign 0.5
+                        textbutton _("打开 Steam 成就"):
+                            action Function(steam_open_overlay, "Achievements")
+                            style "options_segment"
+                    else:
+                        text _("未检测到 Steam 运行环境（本地/独立模式）") style "options_preview_text" yalign 0.5
 
         if is_i18n_enabled():
             use pref_row(_("游戏语言")):

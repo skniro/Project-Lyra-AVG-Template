@@ -1,5 +1,6 @@
 {
   "dev_mode": true,
+  "steam": false,
   "extras": {
     "cg_gallery": true,
     "music_room": true,

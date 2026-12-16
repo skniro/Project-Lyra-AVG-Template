@@ -21,6 +21,7 @@ init -9 python:
     _PY_LIST = _cfg_builtins.list
 
     PROJECT_DEV_MODE = False
+    PROJECT_STEAM_ENABLED = False
     PROJECT_UI_FEATURES = {
         "show_story_hud": False,
         "show_side_quick_menu": True,
@@ -64,6 +65,10 @@ init -9 python:
         """检查多语言 (i18n) 模块是否开启（默认关闭）。"""
         return bool(getattr(store, "PROJECT_I18N_ENABLED", False))
 
+    def is_steam_feature_enabled():
+        """检查 Steam 集成模块是否开启（默认关闭）。"""
+        return bool(getattr(store, "PROJECT_STEAM_ENABLED", False))
+
     def is_ui_feature_enabled(key, default=False):
         """检查对话界面可选部件（如左上角场景 HUD、右侧悬浮快捷栏）是否开启。"""
         cfg = getattr(store, "PROJECT_UI_FEATURES", None)
@@ -87,6 +92,7 @@ init -9 python:
             store.PROJECT_DEV_MODE = bool(cfg.get("dev_mode", False))
         else:
             store.PROJECT_DEV_MODE = False
+        store.PROJECT_STEAM_ENABLED = bool(cfg.get("steam", False))
 
         _ext = cfg.get("extras")
         if isinstance(_ext, _PY_DICT):
@@ -274,6 +280,12 @@ init -9 python:
             store.PROJECT_ENABLE_LANGUAGE_SELECT = False
         renpy.restart_interaction()
 
+    def dev_toggle_steam():
+        if not is_dev_config_mode():
+            return
+        store.PROJECT_STEAM_ENABLED = not bool(getattr(store, "PROJECT_STEAM_ENABLED", False))
+        renpy.restart_interaction()
+
     def dev_toggle_i18n_select():
         if not is_dev_config_mode():
             return
@@ -378,6 +390,7 @@ init -9 python:
                 })
             feat_data = {
                 "dev_mode": True,
+                "steam": is_steam_feature_enabled(),
                 "extras": dict(getattr(store, "PROJECT_EXTRAS_FEATURES", {})),
                 "ui": {
                     "show_story_hud": is_ui_feature_enabled("show_story_hud", False),

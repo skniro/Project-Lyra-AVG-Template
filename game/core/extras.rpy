@@ -251,7 +251,7 @@ screen extras():
         ypos 26
         spacing 16
 
-        if is_steam_active():
+        if is_steam_feature_enabled() and is_steam_active():
             text _("Steam 已连接") style "extras_meta_text" yalign 0.5
         text _("旅途中收集到的画面、旋律与记忆") style "extras_meta_text" yalign 0.5
         add svg_progress_ring(_stats["overall_pct"], size=58) yalign 0.5
