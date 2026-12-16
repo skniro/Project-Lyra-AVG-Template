@@ -1627,6 +1627,48 @@ screen prefs_basic():
         ])
 
 
+default _prefs_preview_nonce = 0
+
+
+screen prefs_text_preview(sample_text=None):
+    $ _sample = sample_text or _("此文本反映了文字速度等设置的结果。")
+    $ _cps = preferences.text_cps
+    $ _pv_key = (
+        _cps,
+        round(float(preferences.afm_time), 2),
+        preferences.language,
+        getattr(persistent, "font_choice", "sans"),
+        getattr(persistent, "window_color", "light"),
+        int(getattr(persistent, "window_opacity", 100)),
+        getattr(persistent, "read_mark", "off"),
+        _prefs_preview_nonce,
+    )
+
+    frame:
+        style "options_preview_frame"
+
+        hbox:
+            xfill True
+            yfill True
+            spacing 16
+
+            fixed:
+                xfill True
+                yfill True
+                for _k index _k in [_pv_key]:
+                    text _sample:
+                        style "options_preview_text"
+                        font prefs_font()
+                        slow (_cps > 0)
+                        slow_cps _cps
+                        yalign 0.5
+
+            textbutton _("重播"):
+                action SetVariable("_prefs_preview_nonce", _prefs_preview_nonce + 1)
+                style "options_segment"
+                yalign 0.5
+
+
 screen prefs_text1():
 
     vbox:
@@ -1668,9 +1710,7 @@ screen prefs_text1():
             (_("开"), "on", True),
         ])
 
-        frame:
-            style "options_preview_frame"
-            text _("此文本反映了文字速度等设置的结果。") style "options_preview_text"
+        use prefs_text_preview(_("此文本反映了文字速度等设置的结果。"))
 
 
 screen prefs_text2():
@@ -1682,9 +1722,7 @@ screen prefs_text2():
         use pref_slider_row(_("按字数翻页"), PerCharDelayValue())
         use pref_slider_row(_("固定等待时间"), Preference("auto-forward time"))
 
-        frame:
-            style "options_preview_frame"
-            text _("文字预览。") style "options_preview_text"
+        use prefs_text_preview(_("此文本反映了文字速度等设置的结果。"))
 
 
 screen prefs_audio():

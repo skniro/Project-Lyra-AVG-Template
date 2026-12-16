@@ -338,6 +338,9 @@ translate japanese strings:
     old "此文本反映了文字速度等设置的结果。"
     new "このテキストは文字速度などの設定を反映したものです。"
 
+    old "重播"
+    new "再生"
+
     # game/screens.rpy:1450
     old "文字速度"
     new "文字速度"
