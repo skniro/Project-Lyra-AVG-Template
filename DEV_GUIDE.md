@@ -73,9 +73,11 @@
 - **方式 B（替换为自定义图片背景）**：将 `1920×1080` 图片（PNG/WebP/JPG/SVG）放入 `game/gui/` 或 `game/images/backgrounds/`，在 `game/config/theme.json` 中设置：
   ```json
   "options": {
-    "main_menu_bg": "gui/main_menu.png"
+    "main_menu_bg": "gui/main_menu.png",
+    "sync_sub_bg": true
   }
   ```
+  - 当 `"sync_sub_bg": true` 时，**系统设置、存档/读档、对话履历、CG 相册、音乐室、场景回想、流程图、成就等所有二级界面**也会自动同步使用 `main_menu_bg` 作为底图（并自动叠加柔和柔白阅读遮罩，确保高对比易读）；也可在开发模式「系统设置 → 开发·外观」中一键开关。
 
 ### 3. 自定义主页标题（文字标题 或 LOGO 图片）
 编辑 `game/project/00_project_config.rpy`：
@@ -166,7 +168,20 @@
   在关键选项处做出决定，收集属于你的回忆画面与旋律。
   ```
 
-### 7. 在剧情脚本（`.rpy`）中解锁 CG / 音乐 / 回想 / 流程图 / 成就速查
+### 7. 角色独立语音音量条、头像与示例配音试听（`PROJECT_VOICE_CAST`）
+在 `game/project/00_project_config.rpy` 中配置 `PROJECT_VOICE_CAST`，每位角色会自动在 **系统设置 → 语音** 中生成「人物头像 + 独立音量条 + 示例配音试听按钮」：
+```renpy
+define PROJECT_VOICE_CAST = [
+    # 格式：(角色tag, 显示名称, 头像图片路径或None, CV署名, 示例配音音频路径)
+    ("yume", _("樱井 梦"), "images/characters/yume/avatar.png", _("示例配音 A"), "audio/voice/sample_yume.wav"),
+    # 也支持字典写法：
+    # {"tag": "sora", "name": _("水濑 苍"), "portrait": "images/characters/sora/avatar.png", "actor": _("示例配音 B"), "sample": "audio/voice/sample_sora.ogg"},
+]
+```
+- **头像图片**：推荐 `128×128` 透明底或圆角 PNG，放入 `game/images/characters/<tag>/avatar.png`（若暂未放图或填 `None`，主题会自动显示默认矢量头像占位）。
+- **示例配音音频**：将 `.ogg` / `.wav` / `.mp3` 试听音频放入 `game/audio/voice/`（如 `game/audio/voice/sample_yume.wav`），点击「▶ 试听」会直接在该角色的独立语音通道 `voice_<tag>` 上播放，并实时响应左侧独立音量条。
+
+### 8. 在剧情脚本（`.rpy`）中解锁 CG / 音乐 / 回想 / 流程图 / 成就速查
 
 在 `game/script.rpy` 或 `game/chapters/*.rpy` 中直接调用以下模板内置接口即可（解锁状态自动持久化保存，跨周目保留）：
 

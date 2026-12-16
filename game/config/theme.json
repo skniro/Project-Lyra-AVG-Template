@@ -10,7 +10,8 @@
     "show_stripes": true,
     "show_motifs": true,
     "show_particles": true,
-    "main_menu_bg": ""
+    "main_menu_bg": "",
+    "sync_sub_bg": false
   },
   "custom_palettes": {}
 }

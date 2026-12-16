@@ -1632,20 +1632,21 @@ screen prefs_text1():
     vbox:
         spacing 12
 
-        use pref_row(_("语言")):
-            hbox:
-                spacing 14
+        if is_i18n_enabled():
+            use pref_row(_("语言")):
+                hbox:
+                    spacing 14
 
-                for _lang_label, _renpy_code, _ui_code, _enabled in PROJECT_LANGUAGES:
-                    if _enabled:
-                        textbutton _lang_label:
-                            action [SetField(persistent, "ui_language", _ui_code), SetField(persistent, "language_chosen", True), Language(_renpy_code)]
-                            style "options_segment"
-                            selected (preferences.language == _renpy_code)
-                    else:
-                        textbutton _lang_label:
-                            action NullAction()
-                            style "options_segment_disabled"
+                    for _lang_label, _renpy_code, _ui_code, _enabled in PROJECT_LANGUAGES:
+                        if _enabled:
+                            textbutton _lang_label:
+                                action [SetField(persistent, "ui_language", _ui_code), SetField(persistent, "language_chosen", True), Language(_renpy_code)]
+                                style "options_segment"
+                                selected (preferences.language == _renpy_code)
+                        else:
+                            textbutton _lang_label:
+                                action NullAction()
+                                style "options_segment_disabled"
 
         use pref_field_row(_("字体"), "font_choice", [
             (_("黑体"), "sans", True),
@@ -1698,23 +1699,71 @@ screen prefs_audio():
         use pref_slider_row(_("系统音"), Preference("mixer system volume"))
 
 
-screen pref_voice_cast_row(name, portrait, actor):
+init python:
+    def _voice_cast_fields(entry):
+        """兼容 4 元组 (tag, name, portrait, actor)、5 元组 (..., sample_audio) 或字典配置。"""
+        if isinstance(entry, dict):
+            return (
+                entry.get("tag", ""),
+                entry.get("name", ""),
+                entry.get("portrait", None),
+                entry.get("actor", ""),
+                entry.get("sample", "") or entry.get("sample_audio", ""),
+            )
+        tag = entry[0] if len(entry) > 0 else ""
+        name = entry[1] if len(entry) > 1 else ""
+        portrait = entry[2] if len(entry) > 2 else None
+        actor = entry[3] if len(entry) > 3 else ""
+        sample = entry[4] if len(entry) > 4 else ""
+        return tag, name, portrait, actor, sample
+
+    def play_voice_sample(tag, sample_path):
+        """在角色专属语音通道播放示例配音（自动受该角色独立音量条控制）。"""
+        if not sample_path or not renpy.loadable(sample_path):
+            renpy.notify(_("尚未配置示例配音音频文件"))
+            return
+        ch = ("voice_" + tag) if (tag and renpy.music.channel_defined("voice_" + tag)) else "voice"
+        renpy.play(sample_path, channel=ch)
+
+
+screen pref_voice_cast_row(tag, name, portrait, actor, sample_audio="", idx=0):
 
     hbox:
-        spacing 32
+        spacing 22
         yalign 0.5
 
         frame:
             style "options_label_chip"
+            xsize 290
+            ysize 72
             hbox:
                 spacing 14
+                yalign 0.5
                 if portrait and renpy.loadable(portrait):
-                    add portrait xysize (56, 56) yalign 0.5
-                text name style "options_label_text"
+                    add portrait xysize (54, 54) yalign 0.5
+                vbox:
+                    spacing 2
+                    yalign 0.5
+                    text name style "options_label_text"
+                    if actor:
+                        text actor font gui.text_font size 14 color "#6B5A80"
 
         frame:
             style "options_control_frame"
-            text actor style "options_preview_text"
+            xsize 820
+            ysize 72
+            hbox:
+                spacing 18
+                yalign 0.5
+                if tag:
+                    bar value MixerValue(tag) style "options_slider" xsize 540 yalign 0.5
+                else:
+                    bar value Preference("voice volume") style "options_slider" xsize 540 yalign 0.5
+
+                textbutton _("▶ 试听"):
+                    style "options_segment"
+                    yalign 0.5
+                    action Function(play_voice_sample, tag, sample_audio)
 
 
 screen prefs_voice():
@@ -1722,7 +1771,8 @@ screen prefs_voice():
     vbox:
         spacing 16
 
-        text _("语音音量可在「音量」标签页调整。") style "options_preview_text"
+        text _("拖动滑块可独立调节各角色配音音量，点击「试听」可播放示例配音。"):
+            style "options_preview_text"
 
         if PROJECT_VOICE_CAST:
             viewport:
@@ -1732,9 +1782,10 @@ screen prefs_voice():
                 draggable True
 
                 vbox:
-                    spacing 12
-                    for _tag, _vname, _vportrait, _vactor in PROJECT_VOICE_CAST:
-                        use pref_voice_cast_row(_vname, _vportrait, _vactor)
+                    spacing 14
+                    for _vi, _ventry in enumerate(PROJECT_VOICE_CAST):
+                        $ _vtag, _vname, _vportrait, _vactor, _vsample = _voice_cast_fields(_ventry)
+                        use pref_voice_cast_row(_vtag, _vname, _vportrait, _vactor, _vsample, _vi)
         else:
             text _("暂无已注册的角色语音，接入配音资源后将在此显示。") style "options_preview_text"
 
