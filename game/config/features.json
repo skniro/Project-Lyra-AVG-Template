@@ -18,7 +18,7 @@
     "side_quick_buttons": ["hide", "voice", "log"]
   },
   "i18n": {
-    "enabled": false,
+    "enabled": true,
     "show_language_select": false,
     "default_language": "zh",
     "languages": [

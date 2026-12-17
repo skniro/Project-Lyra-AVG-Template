@@ -62,8 +62,8 @@ init -9 python:
         return (not is_baked_release()) and bool(getattr(store, "PROJECT_DEV_MODE", False))
 
     def is_i18n_enabled():
-        """检查多语言 (i18n) 模块是否开启（默认关闭）。"""
-        return bool(getattr(store, "PROJECT_I18N_ENABLED", False))
+        """检查多语言 (i18n) 模块是否开启（默认开启）。"""
+        return bool(getattr(store, "PROJECT_I18N_ENABLED", True))
 
     def is_steam_feature_enabled():
         """检查 Steam 集成模块是否开启（默认关闭）。"""
@@ -113,7 +113,7 @@ init -9 python:
 
         _i18n = cfg.get("i18n")
         if isinstance(_i18n, _PY_DICT):
-            store.PROJECT_I18N_ENABLED = bool(_i18n.get("enabled", False))
+            store.PROJECT_I18N_ENABLED = bool(_i18n.get("enabled", True))
             store.PROJECT_ENABLE_LANGUAGE_SELECT = bool(
                 store.PROJECT_I18N_ENABLED and _i18n.get("show_language_select", False)
             )
@@ -234,11 +234,11 @@ init -9 python:
             if s.startswith("## "):
                 _flush()
                 heading = s[3:].strip().lower()
-                if any(w in heading for w in ("键位", "操作", "control", "key")):
+                if any(w in heading for w in ("键位", "操作", "control", "key", "キー")):
                     cur_key = "controls"
-                elif any(w in heading for w in ("分支", "branch", "route")):
+                elif any(w in heading for w in ("分支", "branch", "route", "分岐", "ルート")):
                     cur_key = "branch"
-                elif any(w in heading for w in ("提示", "tip", "note")):
+                elif any(w in heading for w in ("提示", "tip", "note", "ヒント", "コツ")):
                     cur_key = "tips"
                 else:
                     cur_key = "intro"
@@ -246,6 +246,23 @@ init -9 python:
             buf.append(line)
         _flush()
         return sections if sections else None
+
+    PROJECT_CREDITS_BY_LANG = {}
+    PROJECT_MANUAL_BY_LANG = {}
+    _ACTIVE_DOC_LANG = None
+
+    def _current_doc_lang():
+        lang = getattr(preferences, "language", None)
+        if lang == "japanese":
+            return "ja"
+        if lang == "english":
+            return "en"
+        return "zh"
+
+    def _doc_filename(base, lang):
+        if lang in ("ja", "en"):
+            return "%s.%s.md" % (base, lang)
+        return "%s.md" % base
 
     def _apply_markdown_docs(credits_md, manual_md):
         _cpages = _parse_credits_md(credits_md)
@@ -262,21 +279,75 @@ init -9 python:
             if _mdoc.get("tips"):
                 store.PROJECT_MANUAL_TIPS = _mdoc["tips"]
 
-    # 启动装配：发布烘焙配置优先（写死不可改）；开发期读取本地 JSON 与 Markdown
+    def _load_all_markdown_docs():
+        """加载三语（zh / ja / en）制作人员与游戏说明 Markdown 文档。"""
+        cr_map = {}
+        mn_map = {}
+        if is_baked_release():
+            baked_cr = getattr(store, "BAKED_CREDITS_MD_MAP", None)
+            baked_mn = getattr(store, "BAKED_MANUAL_MD_MAP", None)
+            if isinstance(baked_cr, _PY_DICT):
+                for _lc, _txt in baked_cr.items():
+                    _p = _parse_credits_md(_txt)
+                    if _p:
+                        cr_map[_lc] = _p
+            elif getattr(store, "BAKED_CREDITS_MD", None):
+                _p = _parse_credits_md(getattr(store, "BAKED_CREDITS_MD", None))
+                if _p:
+                    cr_map["zh"] = _p
+            if isinstance(baked_mn, _PY_DICT):
+                for _lc, _txt in baked_mn.items():
+                    _m = _parse_manual_md(_txt)
+                    if _m:
+                        mn_map[_lc] = _m
+            elif getattr(store, "BAKED_MANUAL_MD", None):
+                _m = _parse_manual_md(getattr(store, "BAKED_MANUAL_MD", None))
+                if _m:
+                    mn_map["zh"] = _m
+        else:
+            for _lc in ("zh", "ja", "en"):
+                _ct = _load_game_text("config/" + _doc_filename("credits", _lc))
+                _cp = _parse_credits_md(_ct)
+                if _cp:
+                    cr_map[_lc] = _cp
+                _mt = _load_game_text("config/" + _doc_filename("manual", _lc))
+                _mp = _parse_manual_md(_mt)
+                if _mp:
+                    mn_map[_lc] = _mp
+        store.PROJECT_CREDITS_BY_LANG = cr_map
+        store.PROJECT_MANUAL_BY_LANG = mn_map
+
+    def sync_docs_for_language(force=False):
+        """当界面语言切换时，自动同步当前语言对应的制作人员名单与游戏说明。"""
+        _lc = _current_doc_lang()
+        if (not force) and _lc == getattr(store, "_ACTIVE_DOC_LANG", None):
+            return
+        store._ACTIVE_DOC_LANG = _lc
+        cr_map = getattr(store, "PROJECT_CREDITS_BY_LANG", None) or {}
+        _cpages = cr_map.get(_lc) or cr_map.get("zh")
+        if _cpages:
+            store.PROJECT_CREDITS_PAGES = _cpages
+        mn_map = getattr(store, "PROJECT_MANUAL_BY_LANG", None) or {}
+        _mdoc = mn_map.get(_lc) or mn_map.get("zh")
+        if _mdoc:
+            if _mdoc.get("intro"):
+                store.PROJECT_MANUAL_INTRO = _mdoc["intro"]
+            if _mdoc.get("branch"):
+                store.PROJECT_MANUAL_BRANCH_INFO = _mdoc["branch"]
+            if _mdoc.get("controls"):
+                store.PROJECT_MANUAL_CONTROLS = _mdoc["controls"]
+            if _mdoc.get("tips"):
+                store.PROJECT_MANUAL_TIPS = _mdoc["tips"]
+
+    # 启动装配：发布烘焙配置优先（写死不可改）；开发期读取本地 JSON 与三语 Markdown
     if is_baked_release():
         _apply_features_dict(getattr(store, "BAKED_FEATURES_CONFIG", None))
         _apply_theme_dict(getattr(store, "BAKED_THEME_CONFIG", None))
-        _apply_markdown_docs(
-            getattr(store, "BAKED_CREDITS_MD", None),
-            getattr(store, "BAKED_MANUAL_MD", None),
-        )
     else:
         _apply_features_dict(_load_game_json("config/features.json"))
         _apply_theme_dict(_load_game_json("config/theme.json"))
-        _apply_markdown_docs(
-            _load_game_text("config/credits.md"),
-            _load_game_text("config/manual.md"),
-        )
+    _load_all_markdown_docs()
+    sync_docs_for_language(force=True)
 
     # 开发期设置内可视化编辑辅助函数（发布版中 is_dev_config_mode() 恒为 False）
     def dev_toggle_extra(key):
@@ -474,46 +545,65 @@ init -9 python:
             with _cfg_io.open(_cfg_os.path.join(cfg_dir, "theme.json"), "w", encoding="utf-8") as f:
                 _cfg_json.dump(theme_data, f, ensure_ascii=False, indent=2)
 
-            # 3. 保存 credits.md
-            cr_lines = ["# 制作人员名单", ""]
+            # 3. 保存当前语言对应的 credits(.ja|.en).md
+            _doc_lc = _current_doc_lang()
+            cr_lines = ["# 制作人员名单" if _doc_lc == "zh" else ("# クレジット" if _doc_lc == "ja" else "# Credits"), ""]
             for _pi, _pg in enumerate(getattr(store, "PROJECT_CREDITS_PAGES", []) or []):
-                cr_lines.append("## 分组 %d" % (_pi + 1))
+                _grp_t = "## 分组 %d" if _doc_lc == "zh" else ("## グループ %d" if _doc_lc == "ja" else "## Group %d")
+                cr_lines.append(_grp_t % (_pi + 1))
                 for _r, _n in _pg:
-                    cr_lines.append("- %s：%s" % (_r, _n))
+                    cr_lines.append("- %s：%s" % (_r, _n) if _doc_lc != "en" else "- %s: %s" % (_r, _n))
                 cr_lines.append("")
-            with _cfg_io.open(_cfg_os.path.join(cfg_dir, "credits.md"), "w", encoding="utf-8") as f:
-                f.write("\n".join(cr_lines))
+            _cr_text = "\n".join(cr_lines)
+            with _cfg_io.open(_cfg_os.path.join(cfg_dir, _doc_filename("credits", _doc_lc)), "w", encoding="utf-8") as f:
+                f.write(_cr_text)
+            if isinstance(getattr(store, "PROJECT_CREDITS_BY_LANG", None), _PY_DICT):
+                store.PROJECT_CREDITS_BY_LANG[_doc_lc] = list(getattr(store, "PROJECT_CREDITS_PAGES", []) or [])
 
-            # 4. 保存 manual.md（完整 4 段数据化内容）
+            # 4. 保存当前语言对应的 manual(.ja|.en).md（完整 4 段数据化内容）
+            if _doc_lc == "ja":
+                _mh = ("# ゲーム説明", "## 概要", "## 操作キー", "## 分岐について", "## プレイのヒント")
+            elif _doc_lc == "en":
+                _mh = ("# Game Manual", "## Introduction", "## Controls", "## Branches", "## Tips")
+            else:
+                _mh = ("# 游戏说明", "## 简介", "## 操作键位", "## 分支说明", "## 游玩提示")
             m_lines = [
-                "# 游戏说明",
+                _mh[0],
                 "",
-                "## 简介",
+                _mh[1],
                 str(getattr(store, "PROJECT_MANUAL_INTRO", "")),
                 "",
-                "## 操作键位",
+                _mh[2],
             ]
             for _mk, _mv in (getattr(store, "PROJECT_MANUAL_CONTROLS", []) or []):
-                m_lines.append("- %s：%s" % (_mk, _mv))
+                m_lines.append("- %s：%s" % (_mk, _mv) if _doc_lc != "en" else "- %s: %s" % (_mk, _mv))
             m_lines.extend([
                 "",
-                "## 分支说明",
+                _mh[3],
                 str(getattr(store, "PROJECT_MANUAL_BRANCH_INFO", "")),
                 "",
-                "## 游玩提示",
+                _mh[4],
             ])
             for _mt in (getattr(store, "PROJECT_MANUAL_TIPS", []) or []):
                 m_lines.append("- %s" % _mt)
             m_lines.append("")
-            with _cfg_io.open(_cfg_os.path.join(cfg_dir, "manual.md"), "w", encoding="utf-8") as f:
-                f.write("\n".join(m_lines))
+            _mn_text = "\n".join(m_lines)
+            with _cfg_io.open(_cfg_os.path.join(cfg_dir, _doc_filename("manual", _doc_lc)), "w", encoding="utf-8") as f:
+                f.write(_mn_text)
+            if isinstance(getattr(store, "PROJECT_MANUAL_BY_LANG", None), _PY_DICT):
+                store.PROJECT_MANUAL_BY_LANG[_doc_lc] = {
+                    "intro": str(getattr(store, "PROJECT_MANUAL_INTRO", "")),
+                    "controls": list(getattr(store, "PROJECT_MANUAL_CONTROLS", []) or []),
+                    "branch": str(getattr(store, "PROJECT_MANUAL_BRANCH_INFO", "")),
+                    "tips": list(getattr(store, "PROJECT_MANUAL_TIPS", []) or []),
+                }
 
             renpy.notify(_("已保存全部配置到本地 (JSON / MD)"))
         except Exception as e:
             renpy.notify(_("保存配置失败：") + str(e))
 
 
-# 在 project/00_project_config.rpy 与 01_options_project.rpy 之后应用版本号、构建日期与 Markdown 文档
+# 在 project/00_project_config.rpy 与 01_options_project.rpy 之后应用版本号、构建日期与三语 Markdown 文档
 # 同时在未启用开屏语言选择时复位 language_chosen，保证日后在 features.json 开启后下次启动必定弹出语言选择屏
 init 1 python:
     if not (is_i18n_enabled() and bool(getattr(store, "PROJECT_ENABLE_LANGUAGE_SELECT", False))):
@@ -522,13 +612,7 @@ init 1 python:
         config.version = store.PROJECT_VERSION_OVERRIDE
     if hasattr(store, "PROJECT_BUILD_DATE_OVERRIDE"):
         store.PROJECT_BUILD_DATE = store.PROJECT_BUILD_DATE_OVERRIDE
-    if is_baked_release():
-        _apply_markdown_docs(
-            getattr(store, "BAKED_CREDITS_MD", None),
-            getattr(store, "BAKED_MANUAL_MD", None),
-        )
-    else:
-        _apply_markdown_docs(
-            _load_game_text("config/credits.md"),
-            _load_game_text("config/manual.md"),
-        )
+    _load_all_markdown_docs()
+    sync_docs_for_language(force=True)
+    if sync_docs_for_language not in config.start_interact_callbacks:
+        config.start_interact_callbacks.append(sync_docs_for_language)

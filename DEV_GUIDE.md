@@ -1,5 +1,7 @@
 # 开发者配置与素材替换指南（DEV_GUIDE）
 
+> 语言版本：**简体中文** | [日本語](DEV_GUIDE.ja.md) | [English](DEV_GUIDE.en.md)
+
 本工程采用 **三层解耦架构**：
 - `game/core/`：**模板核心层**（同步模板时自动更新，请勿直接修改）
 - `game/theme/`：**主题视觉层**（独立皮肤模块，同步模板时不覆盖）
@@ -12,6 +14,9 @@
 ```json
 {
   "dev_mode": true,
+  "version": "0.1.0",
+  "build_date": "2026-12-16",
+  "steam": false,
   "extras": {
     "cg_gallery": true,
     "music_room": true,
@@ -21,8 +26,13 @@
     "ending_stamps": false,
     "world_map": false
   },
+  "ui": {
+    "show_story_hud": false,
+    "show_side_quick_menu": true,
+    "side_quick_buttons": ["hide", "voice", "log"]
+  },
   "i18n": {
-    "enabled": false,
+    "enabled": true,
     "show_language_select": false,
     "default_language": "zh",
     "languages": [
@@ -150,22 +160,28 @@
   - 立即解锁并弹出右上角通知：`$ grant_achievement("ach_start", show_toast=True)`
   - 累计进度类成就（需在字典里加 `"stat_max": 10`）：`$ progress_achievement("ach_id", current_val)`
 
-### 6. 制作人员与说明文案（支持 Markdown 文档数据化！）
-除了在 `00_project_config.rpy` 中配置外，模板已内置 **Markdown 自动加载**（发布打包时自动烘焙进只读配置）：
-- **制作人员名单**：直接编辑 `game/config/credits.md`：
+### 6. 制作人员与说明文案（支持三语 Markdown 文档数据化！）
+除了在 `00_project_config.rpy` 中配置外，模板已内置 **三语 Markdown 自动加载**（随界面语言实时切换，发布打包时自动烘焙进只读配置）：
+- **制作人员名单**：编辑 `game/config/credits.md`（简体中文）、`game/config/credits.ja.md`（日本語）、`game/config/credits.en.md`（English）：
   ```markdown
   ## 核心制作
   - 作品名称：我的视觉小说
   - 企划・剧本：作者名
   - 角色立绘：画师名
   ```
-- **游戏说明文案**：直接编辑 `game/config/manual.md`：
+- **游戏说明文案**：编辑 `game/config/manual.md`（简体中文）、`game/config/manual.ja.md`（日本語）、`game/config/manual.en.md`（English）：
   ```markdown
   ## 简介
   这是一款边阅读故事边前进的视觉小说。
 
+  ## 操作键位
+  - Enter / Space / 左键：推进对话与确认选择
+
   ## 分支说明
   在关键选项处做出决定，收集属于你的回忆画面与旋律。
+
+  ## 游玩提示
+  - 1. 在剧情分支处做出不同选择，可以体验多条角色路线与结局。
   ```
 
 ### 7. 角色独立语音音量条、头像与示例配音试听（`PROJECT_VOICE_CAST`）
@@ -267,15 +283,15 @@ label ch01_example:
 
 ---
 
-## 五、可选多语言（i18n）系统使用说明
+## 五、多语言（i18n）系统使用说明
 
-多语言系统为独立可选模块，**默认关闭（`enabled: false`）**。
+多语言系统为独立可配置模块，**默认开启（`enabled: true`）**；如制作单语作品，可随时在 `game/config/features.json` 中设为 `"enabled": false`（关闭后会自动隐藏设置中的语言选项与开屏语言选择页）。
 
-1. **开启模块**：编辑 `game/config/features.json`（或在开发模式下通过「系统设置 → 开发配置」勾选并保存）：
+1. **配置模块**：编辑 `game/config/features.json`（或在开发模式下通过「系统设置 → 开发·功能」勾选并保存）：
    ```json
    "i18n": {
      "enabled": true,
-     "show_language_select": true,
+     "show_language_select": false,
      "default_language": "zh",
      "languages": [
        { "label": "简体中文", "renpy_code": null, "ui_code": "zh", "enabled": true },
@@ -284,6 +300,8 @@ label ch01_example:
      ]
    }
    ```
-2. **文案规范**：所有界面与剧本源文案使用单一语言 `_("中文")` 编写，不要把多语言混写在同一条字符串中；切换语言后中文纯中文、日文纯日文、英文纯英文。
-3. **生成与维护译文**：在 Ren'Py 启动器执行「生成翻译文件（Generate Translations）」，分别在 `game/tl/japanese/`、`game/tl/english/` 下补充 `theme_ui.rpy`、`project_strings.rpy` 及剧情翻译文件。
-4. **发布校验**：运行 `.\tools\prepare_release.ps1 -Clean` 完成编译与静态检查。
+   - 如希望首次启动弹出开屏语言选择页，将 `"show_language_select"` 设为 `true`。
+2. **三语文档同步**：`game/config/manual(.ja|.en).md` 与 `game/config/credits(.ja|.en).md` 会随界面语言切换自动同步显示。
+3. **文案规范**：所有界面与剧本源文案使用单一语言 `_("中文")` 编写，不要把多语言混写在同一条字符串中；切换语言后中文纯中文、日文纯日文、英文纯英文。
+4. **生成与维护译文**：在 Ren'Py 启动器执行「生成翻译文件（Generate Translations）」，分别在 `game/tl/japanese/`、`game/tl/english/` 下补充 `theme_ui.rpy`、`project_strings.rpy` 及剧情翻译文件。
+5. **发布校验**：运行 `.\tools\prepare_release.ps1 -Clean` 完成编译与静态检查。

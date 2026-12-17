@@ -55,7 +55,9 @@
     "tools/bake_config.py",
     "template.manifest.json",
     "TEMPLATE_GUIDE.md",
-    "DEV_GUIDE.md"
+    "DEV_GUIDE.md",
+    "DEV_GUIDE.ja.md",
+    "DEV_GUIDE.en.md"
   ],
   "seed_only": [
     ".gitignore",

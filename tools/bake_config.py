@@ -43,6 +43,16 @@ def main():
     theme = load_json(os.path.join(cfg_dir, "theme.json"))
     credits_md = load_text(os.path.join(cfg_dir, "credits.md"))
     manual_md = load_text(os.path.join(cfg_dir, "manual.md"))
+    credits_md_map = {
+        "zh": credits_md,
+        "ja": load_text(os.path.join(cfg_dir, "credits.ja.md")),
+        "en": load_text(os.path.join(cfg_dir, "credits.en.md")),
+    }
+    manual_md_map = {
+        "zh": manual_md,
+        "ja": load_text(os.path.join(cfg_dir, "manual.ja.md")),
+        "en": load_text(os.path.join(cfg_dir, "manual.en.md")),
+    }
     features["dev_mode"] = False
 
     content = (
@@ -53,7 +63,16 @@ def main():
         "    BAKED_THEME_CONFIG = %s\n"
         "    BAKED_CREDITS_MD = %r\n"
         "    BAKED_MANUAL_MD = %r\n"
-    ) % (pprint.pformat(features, width=100), pprint.pformat(theme, width=100), credits_md, manual_md)
+        "    BAKED_CREDITS_MD_MAP = %s\n"
+        "    BAKED_MANUAL_MD_MAP = %s\n"
+    ) % (
+        pprint.pformat(features, width=100),
+        pprint.pformat(theme, width=100),
+        credits_md,
+        manual_md,
+        pprint.pformat(credits_md_map, width=100),
+        pprint.pformat(manual_md_map, width=100),
+    )
 
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(content)
