@@ -487,6 +487,20 @@ init -9 python:
             self.col_idx = col_idx
             self.default = False
 
+        def __eq__(self, other):
+            return (
+                isinstance(other, CreditCellInputValue)
+                and self.page_idx == other.page_idx
+                and self.row_idx == other.row_idx
+                and self.col_idx == other.col_idx
+            )
+
+        def __ne__(self, other):
+            return not self.__eq__(other)
+
+        def __hash__(self):
+            return hash((self.page_idx, self.row_idx, self.col_idx))
+
         def get_text(self):
             pages = getattr(store, "PROJECT_CREDITS_PAGES", None) or []
             if 0 <= self.page_idx < len(pages) and 0 <= self.row_idx < len(pages[self.page_idx]):
