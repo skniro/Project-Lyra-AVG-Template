@@ -11,6 +11,8 @@
     "game/fonts/**",
     "game/libs/**",
     "game/tl/None/**",
+    "game/tl/english/manual.rpy",
+    "game/tl/english/template_ui.rpy",
     "game/tl/japanese/common.rpy",
     "game/tl/japanese/manual.rpy",
     "game/tl/japanese/screens.rpy",
