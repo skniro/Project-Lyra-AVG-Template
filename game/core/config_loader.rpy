@@ -451,21 +451,25 @@ init -9 python:
     def dev_add_credit_row(role="", name=""):
         if not is_dev_config_mode():
             return
-        pages = list(getattr(store, "PROJECT_CREDITS_PAGES", []) or [])
+        pages = [list(p) for p in (getattr(store, "PROJECT_CREDITS_PAGES", None) or [])]
         if not pages:
             pages = [[]]
-        pages[-1] = list(pages[-1]) + [(role or _("新职务"), name or _("待填写"))]
+        pages[-1].append((role or __("新职务"), name or __("待填写")))
         store.PROJECT_CREDITS_PAGES = pages
+        if isinstance(getattr(store, "PROJECT_CREDITS_BY_LANG", None), _PY_DICT):
+            store.PROJECT_CREDITS_BY_LANG[_current_doc_lang()] = pages
         renpy.restart_interaction()
 
     def dev_remove_credit_row(page_idx, row_idx):
         if not is_dev_config_mode():
             return
-        pages = [list(p) for p in (getattr(store, "PROJECT_CREDITS_PAGES", []) or [])]
+        pages = [list(p) for p in (getattr(store, "PROJECT_CREDITS_PAGES", None) or [])]
         if 0 <= page_idx < len(pages) and 0 <= row_idx < len(pages[page_idx]):
             pages[page_idx].pop(row_idx)
             pages = [p for p in pages if p]
             store.PROJECT_CREDITS_PAGES = pages
+            if isinstance(getattr(store, "PROJECT_CREDITS_BY_LANG", None), _PY_DICT):
+                store.PROJECT_CREDITS_BY_LANG[_current_doc_lang()] = pages
             renpy.restart_interaction()
 
     def dev_update_credit_row(page_idx, row_idx, role, name):
