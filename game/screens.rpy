@@ -1985,17 +1985,6 @@ screen prefs_system():
                     else:
                         text _("未检测到 Steam 运行环境（本地/独立模式）") style "options_preview_text" yalign 0.5
 
-        if is_i18n_enabled():
-            use pref_row(_("游戏语言")):
-                hbox:
-                    spacing 10
-                    for _llbl, _lcode, _lshort, _lenabled in PROJECT_LANGUAGES:
-                        if _lenabled:
-                            textbutton _llbl:
-                                action Function(set_ui_language, _lshort)
-                                style "options_segment"
-                                selected (preferences.language == _lcode)
-
         if is_dev_config_mode():
             use pref_action_row(_("开发测试"), [
                 (_("全部鉴赏解锁"), Function(unlock_all_extras)),
