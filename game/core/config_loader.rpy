@@ -475,7 +475,45 @@ init -9 python:
         if 0 <= page_idx < len(pages) and 0 <= row_idx < len(pages[page_idx]):
             pages[page_idx][row_idx] = (role, name)
             store.PROJECT_CREDITS_PAGES = pages
+            if isinstance(getattr(store, "PROJECT_CREDITS_BY_LANG", None), _PY_DICT):
+                store.PROJECT_CREDITS_BY_LANG[_current_doc_lang()] = pages
             renpy.restart_interaction()
+
+    class CreditCellInputValue(InputValue):
+        """用于开发文案页直接编辑制作人员名单单元格（col=0 职务 / col=1 署名）。"""
+        def __init__(self, page_idx, row_idx, col_idx):
+            self.page_idx = page_idx
+            self.row_idx = row_idx
+            self.col_idx = col_idx
+            self.default = False
+
+        def get_text(self):
+            pages = getattr(store, "PROJECT_CREDITS_PAGES", None) or []
+            if 0 <= self.page_idx < len(pages) and 0 <= self.row_idx < len(pages[self.page_idx]):
+                row = pages[self.page_idx][self.row_idx]
+                if 0 <= self.col_idx < len(row):
+                    return str(row[self.col_idx] or "")
+            return ""
+
+        def set_text(self, s):
+            if not is_dev_config_mode():
+                return
+            pages = [list(p) for p in (getattr(store, "PROJECT_CREDITS_PAGES", None) or [])]
+            if 0 <= self.page_idx < len(pages) and 0 <= self.row_idx < len(pages[self.page_idx]):
+                r, n = pages[self.page_idx][self.row_idx]
+                if self.col_idx == 0:
+                    r = s
+                else:
+                    n = s
+                pages[self.page_idx][self.row_idx] = (r, n)
+                store.PROJECT_CREDITS_PAGES = pages
+                if isinstance(getattr(store, "PROJECT_CREDITS_BY_LANG", None), _PY_DICT):
+                    store.PROJECT_CREDITS_BY_LANG[_current_doc_lang()] = pages
+                renpy.restart_interaction()
+
+        def enter(self):
+            renpy.run(self.Disable())
+            raise renpy.IgnoreEvent()
 
     def dev_save_local_configs():
         """将当前在设置内调整的全部配置写回 game/config/{features.json,theme.json,credits.md,manual.md}。"""
