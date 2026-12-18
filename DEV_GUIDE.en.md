@@ -33,7 +33,7 @@ This project uses a **3-Layer Decoupled Architecture**:
   },
   "i18n": {
     "enabled": true,
-    "show_language_select": false,
+    "show_language_select": true,
     "default_language": "zh",
     "languages": [
       { "label": "简体中文", "renpy_code": null, "ui_code": "zh", "enabled": true },
@@ -220,7 +220,7 @@ The i18n module is configurable and **enabled by default (`enabled: true`)**. Fo
    ```json
    "i18n": {
      "enabled": true,
-     "show_language_select": false,
+     "show_language_select": true,
      "default_language": "zh",
      "languages": [
        { "label": "简体中文", "renpy_code": null, "ui_code": "zh", "enabled": true },

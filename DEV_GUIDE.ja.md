@@ -33,7 +33,7 @@
   },
   "i18n": {
     "enabled": true,
-    "show_language_select": false,
+    "show_language_select": true,
     "default_language": "zh",
     "languages": [
       { "label": "简体中文", "renpy_code": null, "ui_code": "zh", "enabled": true },
@@ -220,7 +220,7 @@ label ch01_example:
    ```json
    "i18n": {
      "enabled": true,
-     "show_language_select": false,
+     "show_language_select": true,
      "default_language": "zh",
      "languages": [
        { "label": "简体中文", "renpy_code": null, "ui_code": "zh", "enabled": true },

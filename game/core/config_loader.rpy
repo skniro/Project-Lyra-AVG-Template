@@ -115,7 +115,7 @@ init -9 python:
         if isinstance(_i18n, _PY_DICT):
             store.PROJECT_I18N_ENABLED = bool(_i18n.get("enabled", True))
             store.PROJECT_ENABLE_LANGUAGE_SELECT = bool(
-                store.PROJECT_I18N_ENABLED and _i18n.get("show_language_select", False)
+                store.PROJECT_I18N_ENABLED and _i18n.get("show_language_select", True)
             )
             _langs = _i18n.get("languages")
             if isinstance(_langs, _PY_LIST) and _langs:
