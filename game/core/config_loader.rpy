@@ -448,6 +448,10 @@ init -9 python:
             theme_apply_gui_tokens()
         renpy.restart_interaction()
 
+    def get_project_credits_pages():
+        """返回当前制作人员名单分页（非 pure 函数，确保 Ren'Py screen 实时响应增删改）。"""
+        return list(getattr(store, "PROJECT_CREDITS_PAGES", None) or [])
+
     def dev_add_credit_row(role="", name=""):
         if not is_dev_config_mode():
             return
